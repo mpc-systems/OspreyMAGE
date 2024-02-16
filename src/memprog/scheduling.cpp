@@ -20,6 +20,7 @@
  */
 
 #include "memprog/scheduling.hpp"
+#include <array>
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>

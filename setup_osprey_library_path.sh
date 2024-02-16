@@ -1,0 +1,1 @@
+export LD_LIBRARY_PATH=/home/sam/Documents/Research/memprog/osprey/bin/:/home/sam/Documents/Research/memprog/obliv-seal-install/lib/:/home/sam/Documents/Research/memprog/osprey/bin/:/home/sam/Documents/Research/memprog/obliv-seal-install/lib/:/home/sam/Documents/Research/memprog/osprey/bin/libosprey.so:/home/sam/Documents/Research/memprog/obliv-seal-install/lib/libseal.so.4.1:
