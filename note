@@ -1,0 +1,1 @@
+../../osprey/bin/osprey --speculative-only --trace-file=real_statistics_4096.trace --no-overlay ./ckks_utils real_statistics 4096 real_statistics_4096_0_garbler.input real_statistics_4096_0_garbler.output

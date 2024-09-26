@@ -133,6 +133,7 @@ int main(int argc, char** argv) {
         seal::EncryptionParameters parms = parms_from_file("parms.ckks");
         seal::SEALContext context(parms);
         seal::PublicKey public_key = from_file<seal::PublicKey>(context, "publickey.ckks");
+		std::cout << "Slot count calculated is " << (*context.first_context_data()).parms().poly_modulus_degree() << std::endl;
         seal::Encryptor encryptor(context, public_key);
 
         int batch_size = std::stoi(argv[2]);
@@ -404,7 +405,9 @@ int main(int argc, char** argv) {
         evaluator.rescale_to_next_inplace(sum_squares);
         sum_squares.scale() = ckks_scale;
 
+		std::cout << "Slot count calculated is " << (*context.first_context_data()).parms().poly_modulus_degree() << std::endl;
         seal::CKKSEncoder encoder(context);
+		std::cout << "Slot count is " << encoder.slot_count() << std::endl;
         {
             auto context_data = context.first_context_data()->next_context_data();
             if (context_data->chain_index() != 1) {

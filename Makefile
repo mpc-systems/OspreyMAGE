@@ -1,5 +1,5 @@
 CXX = clang++
-CXXFLAGS = -std=c++20 -Ofast -DNDEBUG -march=native -ggdb3 -pthread -I./src/
+CXXFLAGS = -std=c++20 -Ofast -DNDEBUG -fPIE -march=native -ggdb3 -pthread -I./src/
 LDFLAGS = -pthread -laio -lssl -lcrypto -lyaml-cpp
 
 # Uncomment for tfhe support
@@ -7,8 +7,8 @@ CXXFLAGS += -DTFHE
 LDFLAGS += -ltfhe-spqlios-fma
 
 # Uncomment for ckks support
-CXXFLAGS += -DCKKS -I/home/sam/Documents/Research/memprog/obliv-seal-install/include/SEAL-4.1 -I/home/sam/Documents/Research/memprog/osprey
-LDFLAGS += -L/home/sam/Documents/Research/memprog/obliv-seal-install/lib -l:libseal.so.4.1.1 -L/home/sam/Documents/Research/memprog/osprey/bin -l:libosprey.so
+CXXFLAGS += -DCKKS -I/root/oblivious-SEAL/install/include/SEAL-4.1 -I/root/osprey
+LDFLAGS += -L/root/oblivious-SEAL/install/lib -l:libseal.so.4.1.1 -L/root/osprey/bin -l:libosprey.so -lboost_random
 
 MAGE_DIRS = src src/dsl src/platform src/crypto src/crypto/ot src/memprog src/engine src/programs src/protocols src/util
 MAGE_CPP_SOURCES = $(foreach dir,$(MAGE_DIRS),$(wildcard $(dir)/*.cpp))
