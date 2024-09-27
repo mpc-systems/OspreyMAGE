@@ -1,14 +1,16 @@
 CXX = clang++
 CXXFLAGS = -std=c++20 -Ofast -DNDEBUG -fPIE -march=native -ggdb3 -pthread -I./src/
-LDFLAGS = -pthread -laio -lssl -lcrypto -lyaml-cpp
+LDFLAGS = -pthread -laio -lssl -lcrypto
+
+PROJECT_DIR = /home/ubuntu/MPSCSpecExecProject
 
 # Uncomment for tfhe support
-CXXFLAGS += -DTFHE
-LDFLAGS += -ltfhe-spqlios-fma
+CXXFLAGS += -I$(PROJECT_DIR)/install/tfhe/include -DTFHE
+LDFLAGS += -L$(PROJECT_DIR)/install/tfhe/lib -ltfhe-spqlios-fma
 
 # Uncomment for ckks support
-CXXFLAGS += -DCKKS -I/root/oblivious-SEAL/install/include/SEAL-4.1 -I/root/osprey
-LDFLAGS += -L/root/oblivious-SEAL/install/lib -l:libseal.so.4.1.1 -L/root/osprey/bin -l:libosprey.so -lboost_random
+CXXFLAGS += -DCKKS -I$(PROJECT_DIR)/install/oblivious-SEAL/include/SEAL-4.1 -I$(PROJECT_DIR)/osprey -I$(PROJECT_DIR)/install/yaml-cpp/include
+LDFLAGS += -L$(PROJECT_DIR)/install/oblivious-SEAL/lib -l:libseal.so.4.1.1 -L$(PROJECT_DIR)/osprey/bin -l:libosprey.so -L$(PROJECT_DIR)/install/yaml-cpp/lib -lyaml-cpp -lboost_random
 
 MAGE_DIRS = src src/dsl src/platform src/crypto src/crypto/ot src/memprog src/engine src/programs src/protocols src/util
 MAGE_CPP_SOURCES = $(foreach dir,$(MAGE_DIRS),$(wildcard $(dir)/*.cpp))

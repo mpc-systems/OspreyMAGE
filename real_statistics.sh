@@ -30,7 +30,7 @@ if [ "${input_size}" == "" ]; then
 fi
 
 if [ "${recompile}" == "true" ]; then
-	rm -rf bin
+	make clean
 	make
 fi
 
