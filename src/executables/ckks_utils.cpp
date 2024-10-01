@@ -19,6 +19,7 @@
  * along with MAGE.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -26,6 +27,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <thread>
 #include <seal/seal.h>
 #include "util/binaryfile.hpp"
 
@@ -393,6 +395,12 @@ int main(int argc, char** argv) {
             input_points[i].load(context, input_file);
         }
 
+		std::cout << "Finished loading data" << std::endl;
+		for (int i = 0; i < 10; ++i) {
+			std::cout << "Start calculating data in " << 10 - i << " seconds" << std::endl;
+			std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+		}
+
         seal::Ciphertext sum_squares;
         evaluator.square(input_points[0], sum_squares);
         seal::Ciphertext& sum = input_points[0];
@@ -401,6 +409,7 @@ int main(int argc, char** argv) {
             evaluator.square_inplace(input_points[i]);
             evaluator.add_inplace(sum_squares, input_points[i]);
         }
+		std::cout << "Finished calculating" << std::endl;
         evaluator.relinearize_inplace(sum_squares, relin_keys);
         evaluator.rescale_to_next_inplace(sum_squares);
         sum_squares.scale() = ckks_scale;

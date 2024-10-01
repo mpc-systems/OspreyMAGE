@@ -4,6 +4,8 @@ input_size=65536
 batch_size=1024
 use_osprey=
 recompile=
+osprey_method=
+trace_file=
 
 for flag in "$@"; do
 	case $flag in
@@ -16,6 +18,15 @@ for flag in "$@"; do
 		--use_osprey=*)
 			use_osprey=$(echo $flag | awk -F = '{print $2}')
 			;;
+		--programmed_only)
+			run_method=--programmed-only
+			;;
+		--speculative_only)
+			run_method=--speculative-only
+			;;
+		--trace_file=*)
+			trace_file=$(echo $flag | awk -F = '{print $2}')
+			;;
 		--recompile=*)
 			recompile=$(echo $flag | awk -F = '{print $2}')
 			;;
@@ -23,6 +34,10 @@ for flag in "$@"; do
             echo "Unknown command-line flag" $flag
 	esac
 done
+
+if [ "${use_osprey}" != "" ]; then
+	use_osprey=$(echo ${use_osprey} ${run_method} --trace-file=${trace_file})
+fi
 
 if [ "${input_size}" == "" ]; then
 	echo "Usage: ./real_statistics.sh --input_size=INPUT_SIZE --batch_size=batch_size --use_osprey=/path/to/use/osprey --recompile=[true|false]"
