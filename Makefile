@@ -48,4 +48,4 @@ $(BINDIR)/src/%.o: src/%.cpp $(MAGE_HEADERS)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 clean:
-	rm -rf bin
+	rm -rf bin 2>/dev/null || true

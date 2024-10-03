@@ -379,6 +379,8 @@ int main(int argc, char** argv) {
         check_num_args(argc, 5);
 
         seal::EncryptionParameters parms = parms_from_file("parms.ckks");
+		std::cout << "poly_modulus_degree is " << parms.poly_modulus_degree() << std::endl;
+		std::cout << "coeff_modulus size is " << parms.coeff_modulus().size() << std::endl;
         seal::SEALContext context(parms);
         seal::Evaluator evaluator(context);
 
@@ -404,12 +406,21 @@ int main(int argc, char** argv) {
         seal::Ciphertext sum_squares;
         evaluator.square(input_points[0], sum_squares);
         seal::Ciphertext& sum = input_points[0];
+		size_t increased_size = 0;
+		std::chrono::system_clock::time_point start_time = std::chrono::system_clock::now();
         for (int i = 1; i != problem_size; i++) {
+			size_t original_size, resized_size;
             evaluator.add_inplace(sum, input_points[i]);
+			original_size = input_points[i].dyn_array_size();
             evaluator.square_inplace(input_points[i]);
+			resized_size = input_points[i].dyn_array_size();
             evaluator.add_inplace(sum_squares, input_points[i]);
+			increased_size += resized_size - original_size;
+			// std::cout << "Size change from " << original_size << " to " << resized_size << std::endl;
         }
+		std::chrono::system_clock::time_point end_time = std::chrono::system_clock::now();
 		std::cout << "Finished calculating" << std::endl;
+		std::cout << "Time taken is " << std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count() << " ms" << std::endl;
         evaluator.relinearize_inplace(sum_squares, relin_keys);
         evaluator.rescale_to_next_inplace(sum_squares);
         sum_squares.scale() = ckks_scale;

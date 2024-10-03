@@ -6,6 +6,8 @@ use_osprey=
 recompile=
 osprey_method=
 trace_file=
+mem_limit=
+compile_flags=
 
 for flag in "$@"; do
 	case $flag in
@@ -24,11 +26,17 @@ for flag in "$@"; do
 		--speculative_only)
 			run_method=--speculative-only
 			;;
+		--mem_limit=*)
+			mem_limit=$(echo $flag | awk -F = '{print $2}')
+			;;
 		--trace_file=*)
 			trace_file=$(echo $flag | awk -F = '{print $2}')
 			;;
 		--recompile=*)
 			recompile=$(echo $flag | awk -F = '{print $2}')
+			;;
+		--compile_flags=*)
+			compile_flags=$(echo $flag | awk -F = '{print $2}')
 			;;
 		*)
             echo "Unknown command-line flag" $flag
@@ -36,7 +44,13 @@ for flag in "$@"; do
 done
 
 if [ "${use_osprey}" != "" ]; then
-	use_osprey=$(echo ${use_osprey} ${run_method} --trace-file=${trace_file})
+	use_osprey="${use_osprey} ${run_method} --trace-file=${trace_file}"
+fi
+
+if [ "${mem_limit}" != "" ]; then
+	sudo cgcreate -g memory:/osprey
+	sudo cgset -r memory.max="${mem_limit}" osprey
+	use_osprey="cgexec -g memory:osprey ${use_osprey}"
 fi
 
 if [ "${input_size}" == "" ]; then
@@ -46,7 +60,7 @@ fi
 
 if [ "${recompile}" == "true" ]; then
 	make clean
-	make
+	make $compile_flags
 fi
 
 pushd bin
@@ -63,3 +77,8 @@ time $use_osprey ./ckks_utils real_statistics $(( input_size / batch_size )) rea
 
 echo real output is $(od -An -f real_statistics_${input_size}_0_garbler.output)
 popd
+
+if [ "${mem_limit}" != "" ]; then
+	sudo cgdelete memory:/osprey
+fi
+
