@@ -59,8 +59,8 @@ if [ "${input_size}" == "" ]; then
 fi
 
 if [ "${recompile}" == "true" ]; then
-	make clean
-	make $compile_flags
+	make clean PROJECT_DIR=$(realpath $(pwd)/..)
+	make $compile_flags PROJECT_DIR=$(realpath $(pwd)/..)
 fi
 
 pushd bin

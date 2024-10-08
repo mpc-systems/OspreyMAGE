@@ -2,7 +2,9 @@ CXX = clang++
 CXXFLAGS = -std=c++20 -Ofast -DNDEBUG -fPIE -march=native -ggdb3 -pthread -I./src/
 LDFLAGS = -pthread -laio -lssl -lcrypto
 
-PROJECT_DIR = /home/ubuntu/MPSCSpecExecProject
+ifndef PROJECT_DIR
+$(error PROJECT_DIR is not set)
+endif
 
 # Uncomment for tfhe support
 CXXFLAGS += -I$(PROJECT_DIR)/install/tfhe/include -DTFHE
