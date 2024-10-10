@@ -8,6 +8,11 @@ osprey_method=
 trace_file=
 mem_limit=
 compile_flags=
+calculate_only=
+
+project_dir=$(realpath $(pwd)/..)
+
+lib_path=${project_dir}/install/oblivious-SEAL/lib:${project_dir}/install/tfhe/lib:${project_dir}/install/yaml-cpp/lib:${project_dir}/osprey/bin
 
 for flag in "$@"; do
 	case $flag in
@@ -25,6 +30,9 @@ for flag in "$@"; do
 			;;
 		--speculative_only)
 			run_method=--speculative-only
+			;;
+		--calculate_only)
+			calculate_only=true
 			;;
 		--mem_limit=*)
 			mem_limit=$(echo $flag | awk -F = '{print $2}')
@@ -49,7 +57,7 @@ fi
 
 if [ "${mem_limit}" != "" ]; then
 	sudo cgcreate -g memory:/osprey
-	sudo cgset -r memory.max="${mem_limit}" osprey
+	sudo cgset -r memory.high="${mem_limit}" osprey
 	use_osprey="cgexec -g memory:osprey ${use_osprey}"
 fi
 
@@ -59,23 +67,30 @@ if [ "${input_size}" == "" ]; then
 fi
 
 if [ "${recompile}" == "true" ]; then
-	make clean PROJECT_DIR=$(realpath $(pwd)/..)
-	make $compile_flags PROJECT_DIR=$(realpath $(pwd)/..)
+	make clean PROJECT_DIR=${project_dir}
+	make $compile_flags PROJECT_DIR=${project_dir}
 fi
 
 pushd bin
 
-./ckks_utils keygen
-./example_input real_statistics ${input_size} 1
+if [ "${calculate_only}" != "true" ]; then
+	LD_LIBRARY_PATH=${lib_path} ./ckks_utils keygen
+	LD_LIBRARY_PATH=${lib_path} ./example_input real_statistics ${input_size} 1
 
-echo expected output is $(od -An -f real_statistics_${input_size}_0.expected)
+	echo expected output is $(od -An -f real_statistics_${input_size}_0.expected)
 
-./ckks_utils encrypt_file $batch_size 2 real_statistics_${input_size}_0_garbler.input
-echo size is $(( input_size / batch_size ))
-time $use_osprey ./ckks_utils real_statistics $(( input_size / batch_size )) real_statistics_${input_size}_0_garbler.input real_statistics_${input_size}_0_garbler.output
-./ckks_utils decrypt_file 1 real_statistics_${input_size}_0_garbler.output
+	LD_LIBRARY_PATH=${lib_path} ./ckks_utils encrypt_file $batch_size 2 real_statistics_${input_size}_0_garbler.input
+	echo size is $(( input_size / batch_size ))
+fi
 
-echo real output is $(od -An -f real_statistics_${input_size}_0_garbler.output)
+sudo LD_LIBRARY_PATH=${lib_path} gdb --args $use_osprey ./ckks_utils real_statistics $(( input_size / batch_size )) real_statistics_${input_size}_0_garbler.input real_statistics_${input_size}_0_garbler.output
+
+if [ "${calculate_only}" != "true" ]; then
+	LD_LIBRARY_PATH=${lib_path} ./ckks_utils decrypt_file 1 real_statistics_${input_size}_0_garbler.output
+
+	echo real output is $(od -An -f real_statistics_${input_size}_0_garbler.output)
+fi
+
 popd
 
 if [ "${mem_limit}" != "" ]; then
