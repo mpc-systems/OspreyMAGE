@@ -1,13 +1,13 @@
 #!/bin/bash
 
-input_size=65536
-batch_size=1024
-use_osprey=
-recompile=
-osprey_method=
-trace_file=
-mem_limit=
+tool=
+tool_args=
+
+compile=
 compile_flags=
+
+input_size=
+mem_limit=
 calculate_only=
 
 project_dir=$(realpath $(pwd)/..)
@@ -16,20 +16,22 @@ lib_path=${project_dir}/install/oblivious-SEAL/lib:${project_dir}/install/tfhe/l
 
 for flag in "$@"; do
 	case $flag in
+		--tool=*)
+			tool=$(echo $flag | awk -F = '{print $2}')
+			;;
+		--tool_args=*)
+			value_index=$(( $(echo $flag | grep -bo = | awk -F : '{print $1}' | head -n 1) + 1 ))
+			tool_args=$(echo ${flag:$value_index})
+			;;
+		--compile=*)
+			recompile=$(echo $flag | awk -F = '{print $2}')
+			;;
+		--compile_flags=*)
+			value_index=$(( $(echo $flag | grep -bo = | awk -F : '{print $1}' | head -n 1) + 1 ))
+			compile_flags=$(echo ${flag:$value_index})
+			;;
 		--input_size=*)
 			input_size=$(echo $flag | awk -F = '{print $2}')
-			;;
-		--batch_size=*)
-			batch_size=$(echo $flag | awk -F = '{print $2}')
-			;;
-		--use_osprey=*)
-			use_osprey=$(echo $flag | awk -F = '{print $2}')
-			;;
-		--programmed_only)
-			run_method=--programmed-only
-			;;
-		--speculative_only)
-			run_method=--speculative-only
 			;;
 		--calculate_only)
 			calculate_only=true
@@ -37,36 +39,29 @@ for flag in "$@"; do
 		--mem_limit=*)
 			mem_limit=$(echo $flag | awk -F = '{print $2}')
 			;;
-		--trace_file=*)
-			trace_file=$(echo $flag | awk -F = '{print $2}')
-			;;
-		--recompile=*)
-			recompile=$(echo $flag | awk -F = '{print $2}')
-			;;
-		--compile_flags=*)
-			compile_flags=$(echo $flag | awk -F = '{print $2}')
-			;;
 		*)
             echo "Unknown command-line flag" $flag
 	esac
 done
 
-if [ "${use_osprey}" != "" ]; then
-	use_osprey="${use_osprey} ${run_method} --trace-file=${trace_file}"
+if [ "${tool}" == "osprey" ]; then
+	prefix="${project_dir}/osprey/bin/osprey ${tool_args}"
+elif [ "${tool}" == "mage" ]; then
+	prefix="${project_dir}/mage/bin/mage ${tool_args}"
+elif [ "${tool}" == "baseline" ]; then
+	prefix=""
+else
+	echo "Unknown tool" ${tool}
+	exit
 fi
 
 if [ "${mem_limit}" != "" ]; then
 	sudo cgcreate -g memory:/osprey
-	sudo cgset -r memory.high="${mem_limit}" osprey
-	use_osprey="cgexec -g memory:osprey ${use_osprey}"
+	sudo cgset -r memory.high="${mem_limit}G" osprey
+	prefix="cgexec -g memory:osprey ${prefix}"
 fi
 
-if [ "${input_size}" == "" ]; then
-	echo "Usage: ./real_statistics.sh --input_size=INPUT_SIZE --batch_size=batch_size --use_osprey=/path/to/use/osprey --recompile=[true|false]"
-	exit
-fi
-
-if [ "${recompile}" == "true" ]; then
+if [ "${compile}" == "true" ]; then
 	make clean PROJECT_DIR=${project_dir}
 	make $compile_flags PROJECT_DIR=${project_dir}
 fi
@@ -76,20 +71,49 @@ pushd bin
 if [ "${calculate_only}" != "true" ]; then
 	LD_LIBRARY_PATH=${lib_path} ./ckks_utils keygen
 	LD_LIBRARY_PATH=${lib_path} ./example_input real_statistics ${input_size} 1
-
-	echo expected output is $(od -An -f real_statistics_${input_size}_0.expected)
-
-	LD_LIBRARY_PATH=${lib_path} ./ckks_utils encrypt_file $batch_size 2 real_statistics_${input_size}_0_garbler.input
-	echo size is $(( input_size / batch_size ))
+	LD_LIBRARY_PATH=${lib_path} ./ckks_utils encrypt_file 1 2 real_statistics_${input_size}_0_garbler.input
+	echo size is ${input_size}
 fi
 
-sudo LD_LIBRARY_PATH=${lib_path} gdb --args $use_osprey ./ckks_utils real_statistics $(( input_size / batch_size )) real_statistics_${input_size}_0_garbler.input real_statistics_${input_size}_0_garbler.output
+echo expected output is $(od -An -f real_statistics_${input_size}_0.expected)
+if [ "${tool}" == "osprey" -o "${tool}" == "baseline" ]; then
+	sudo LD_LIBRARY_PATH=${lib_path} ${prefix} \
+		./ckks_utils real_statistics ${input_size} real_statistics_${input_size}_0_garbler.input real_statistics_${input_size}_0_garbler.output
+elif [ "${tool}" == "mage" ]; then
+	page_shift=21
+	num_pages=32768
+	if [ "${mem_limit}" != "" ]; then
+		num_pages=$(( ( ( mem_limit << 30 ) >> page_shift ) - 48 ))
+	fi
+	cat <<EOF >config.yaml
+page_shift: ${page_shift}
+num_pages: ${num_pages}
+prefetch_buffer_size: 16
+prefetch_lookahead: 100
 
-if [ "${calculate_only}" != "true" ]; then
-	LD_LIBRARY_PATH=${lib_path} ./ckks_utils decrypt_file 1 real_statistics_${input_size}_0_garbler.output
+parties:
+    # Evaluator
+    - workers:
+        - internal_host: localhost
+          internal_port: 56000
+          external_host: localhost
+          external_port: 57000
+          storage_path: evaluator_swapfile_1
 
-	echo real output is $(od -An -f real_statistics_${input_size}_0_garbler.output)
+    # Garbler
+    - workers:
+        - internal_host: localhost
+          internal_port: 56000
+          external_host: localhost
+          external_port: 57000
+          storage_path: garbler_swapfile_1
+EOF
+	sudo LD_LIBRARY_PATH=${lib_path} ./planner real_statistics ckks config.yaml 0 0 ${input_size}
+	sudo LD_LIBRARY_PATH=${lib_path} ${prefix} ckks config.yaml 0 0 real_statistics_${input_size}
+	sudo mv real_statistics_${input_size}_0.output real_statistics_${input_size}_0_garbler.output
 fi
+LD_LIBRARY_PATH=${lib_path} ./ckks_utils decrypt_file 1 real_statistics_${input_size}_0_garbler.output
+echo real output is $(od -An -f real_statistics_${input_size}_0_garbler.output)
 
 popd
 
