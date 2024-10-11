@@ -9,10 +9,17 @@ compile_flags=
 input_size=
 mem_limit=
 calculate_only=
+enable_log=
+
+batch_size=4000
 
 project_dir=$(realpath $(pwd)/..)
+current_time=$(date +%Y%m%d_%H%M%S)
 
 lib_path=${project_dir}/install/oblivious-SEAL/lib:${project_dir}/install/tfhe/lib:${project_dir}/install/yaml-cpp/lib:${project_dir}/osprey/bin
+
+prefix=
+log_file=/dev/null
 
 for flag in "$@"; do
 	case $flag in
@@ -33,16 +40,31 @@ for flag in "$@"; do
 		--input_size=*)
 			input_size=$(echo $flag | awk -F = '{print $2}')
 			;;
+		--mem_limit=*)
+			mem_limit=$(echo $flag | awk -F = '{print $2}')
+			;;
 		--calculate_only)
 			calculate_only=true
 			;;
-		--mem_limit=*)
-			mem_limit=$(echo $flag | awk -F = '{print $2}')
+		--enable_log)
+			enable_log=true
 			;;
 		*)
             echo "Unknown command-line flag" $flag
 	esac
 done
+
+if [ "${enable_log}" == "true" ]; then
+	log_dir=${project_dir}/mage/logs/log_${current_time}
+	log_file=${log_dir}/real_statistics.log
+	mkdir ${log_dir}
+	touch ${log_file}
+	echo Tool: ${tool} | tee -a ${log_file}
+	echo Tool args: ${tool_args} | tee -a ${log_file}
+	echo Input size: ${input_size} | tee -a ${log_file}
+	echo Batch size: ${batch_size} | tee -a ${log_file}
+	echo Memory limit: ${mem_limit} | tee -a ${log_file}
+fi
 
 if [ "${tool}" == "osprey" ]; then
 	prefix="${project_dir}/osprey/bin/osprey ${tool_args}"
@@ -71,14 +93,14 @@ pushd bin
 if [ "${calculate_only}" != "true" ]; then
 	LD_LIBRARY_PATH=${lib_path} ./ckks_utils keygen
 	LD_LIBRARY_PATH=${lib_path} ./example_input real_statistics ${input_size} 1
-	LD_LIBRARY_PATH=${lib_path} ./ckks_utils encrypt_file 1 2 real_statistics_${input_size}_0_garbler.input
+	LD_LIBRARY_PATH=${lib_path} ./ckks_utils encrypt_file ${batch_size} 2 real_statistics_${input_size}_0_garbler.input
 	echo size is ${input_size}
 fi
 
 echo expected output is $(od -An -f real_statistics_${input_size}_0.expected)
 if [ "${tool}" == "osprey" -o "${tool}" == "baseline" ]; then
 	sudo LD_LIBRARY_PATH=${lib_path} ${prefix} \
-		./ckks_utils real_statistics ${input_size} real_statistics_${input_size}_0_garbler.input real_statistics_${input_size}_0_garbler.output
+		./ckks_utils real_statistics $(( input_size / batch_size )) real_statistics_${input_size}_0_garbler.input real_statistics_${input_size}_0_garbler.output | tee -a ${log_file}
 elif [ "${tool}" == "mage" ]; then
 	page_shift=21
 	num_pages=32768
@@ -108,8 +130,8 @@ parties:
           external_port: 57000
           storage_path: garbler_swapfile_1
 EOF
-	sudo LD_LIBRARY_PATH=${lib_path} ./planner real_statistics ckks config.yaml 0 0 ${input_size}
-	sudo LD_LIBRARY_PATH=${lib_path} ${prefix} ckks config.yaml 0 0 real_statistics_${input_size}
+	sudo LD_LIBRARY_PATH=${lib_path} ./planner real_statistics ckks config.yaml 0 0 ${input_size} | tee -a ${log_file}
+	sudo LD_LIBRARY_PATH=${lib_path} ${prefix} ckks config.yaml 0 0 real_statistics_${input_size} | tee -a ${log_file}
 	sudo mv real_statistics_${input_size}_0.output real_statistics_${input_size}_0_garbler.output
 fi
 LD_LIBRARY_PATH=${lib_path} ./ckks_utils decrypt_file 1 real_statistics_${input_size}_0_garbler.output
