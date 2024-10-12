@@ -11,7 +11,7 @@ mem_limit=
 calculate_only=
 enable_log=
 
-batch_size=4000
+batch_size=1
 
 project_dir=$(realpath $(pwd)/..)
 current_time=$(date +%Y%m%d_%H%M%S)
@@ -31,7 +31,7 @@ for flag in "$@"; do
 			tool_args=$(echo ${flag:$value_index})
 			;;
 		--compile=*)
-			recompile=$(echo $flag | awk -F = '{print $2}')
+			compile=$(echo $flag | awk -F = '{print $2}')
 			;;
 		--compile_flags=*)
 			value_index=$(( $(echo $flag | grep -bo = | awk -F : '{print $1}' | head -n 1) + 1 ))
@@ -53,6 +53,9 @@ for flag in "$@"; do
             echo "Unknown command-line flag" $flag
 	esac
 done
+
+sudo sync
+sudo echo 3 | sudo tee /proc/sys/vm/drop_caches
 
 if [ "${enable_log}" == "true" ]; then
 	log_dir=${project_dir}/mage/logs/log_${current_time}
