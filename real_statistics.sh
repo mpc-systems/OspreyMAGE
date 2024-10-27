@@ -102,8 +102,13 @@ fi
 
 echo expected output is $(od -An -f real_statistics_${input_size}_0.expected)
 if [ "${tool}" == "osprey" -o "${tool}" == "baseline" ]; then
+	echo 0 | sudo tee /sys/kernel/tracing/trace
+	echo nop | sudo tee /sys/kernel/tracing/current_tracer
+	echo 1 | sudo tee /sys/kernel/tracing/events/tlb/tlb_flush/enable
+	echo 1 | sudo tee /sys/kernel/tracing/tracing_on
 	sudo LD_LIBRARY_PATH=${lib_path} ${prefix} \
 		./ckks_utils real_statistics $(( input_size / batch_size )) real_statistics_${input_size}_0_garbler.input real_statistics_${input_size}_0_garbler.output | tee -a ${log_file}
+	echo 0 | sudo tee /sys/kernel/tracing/tracing_on
 elif [ "${tool}" == "mage" ]; then
 	page_shift=21
 	num_pages=32768
