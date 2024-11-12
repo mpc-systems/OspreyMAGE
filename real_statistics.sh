@@ -15,6 +15,7 @@ batch_size=1
 
 project_dir=$(realpath $(pwd)/..)
 current_time=$(date +%Y%m%d_%H%M%S)
+current_date=$(date +%Y%m%d)
 
 lib_path=${project_dir}/install/oblivious-SEAL/lib:${project_dir}/install/tfhe/lib:${project_dir}/install/yaml-cpp/lib:${project_dir}/osprey/bin
 
@@ -58,9 +59,9 @@ sudo sync
 sudo echo 3 | sudo tee /proc/sys/vm/drop_caches
 
 if [ "${enable_log}" == "true" ]; then
-	log_dir=${project_dir}/mage/logs/log_${current_time}
+	log_dir=${project_dir}/mage/logs/${current_date}/log_${current_time}
 	log_file=${log_dir}/real_statistics.log
-	mkdir ${log_dir}
+	mkdir -p ${log_dir}
 	touch ${log_file}
 	echo Tool: ${tool} | tee -a ${log_file}
 	echo Tool args: ${tool_args} | tee -a ${log_file}
