@@ -55,11 +55,12 @@ $(BINDIR)/src/%.o: src/%.cpp $(MAGE_HEADERS)
 clean:
 	rm -rf bin 2>/dev/null || true
 
-image: $(BINDIR)/ubuntu-base-22.04-base-amd64.tar.gz $(BINDIR)/rootfs $(PROJECT_DIR)/osprey/bin
+image: $(BINDIR)/ubuntu-base-22.04-base-amd64.tar.gz $(BINDIR)/rootfs $(PROJECT_DIR)/osprey/bin $(EXECUTABLES)
 	tar -xzf $< -C $(BINDIR)/rootfs
-	cp $(PROJECT_DIR)/osprey/bin/libosprey.so $(BINDIR)/rootfs/usr/lib
 	cp $(PROJECT_DIR)/osprey/bin/osprey $(BINDIR)/rootfs/usr/bin
-	$(shell $(PROJECT_DIR)/mage/setup_osprey_library.sh)
+	cp $(EXECUTABLES) $(BINDIR)/rootfs/usr/bin
+	$(shell $(PROJECT_DIR)/mage/setup_osprey_library.sh $(EXECUTABLES) $(PROJECT_DIR)/osprey/bin/osprey)
+	cp $(PROJECT_DIR)/mage/real_statistics.sh $(BINDIR)/rootfs/usr/bin/real_statistics
 	tar -czf $(BINDIR)/mage-ubuntu-22.04.tar -C $(BINDIR)/rootfs .
 
 $(BINDIR)/ubuntu-base-22.04-base-amd64.tar.gz:

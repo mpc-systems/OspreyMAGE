@@ -22,6 +22,25 @@ lib_path=${project_dir}/install/oblivious-SEAL/lib:${project_dir}/install/tfhe/l
 prefix=
 log_file=/dev/null
 
+PATH_SAVED=$PATH
+if [ -d ${project_dir}/osprey/bin ]; then
+	export PATH=${project_dir}/osprey/bin:$PATH
+fi
+if [ -d ${project_dir}/mage/bin ]; then
+	export PATH=${project_dir}/mage/bin:$PATH
+fi
+
+OSPREY=$(which osprey)
+MAGE=$(which mage)
+CKKS_UTILS=$(which ckks_utils)
+PLANNER=$(which planner)
+EXAMPLE_INPUT=$(which example_input)
+
+SUDO=
+if [ $(id -u) -ne 0 ]; then
+	SUDO=sudo
+fi
+
 for flag in "$@"; do
 	case $flag in
 		--tool=*)
@@ -55,8 +74,8 @@ for flag in "$@"; do
 	esac
 done
 
-sudo sync
-sudo echo 3 | sudo tee /proc/sys/vm/drop_caches
+$SUDO sync
+echo 3 | $SUDO tee /proc/sys/vm/drop_caches
 
 if [ "${enable_log}" == "true" ]; then
 	log_dir=${project_dir}/mage/logs/${current_date}/log_${current_time}
@@ -71,9 +90,9 @@ if [ "${enable_log}" == "true" ]; then
 fi
 
 if [ "${tool}" == "osprey" ]; then
-	prefix="${project_dir}/osprey/bin/osprey ${tool_args}"
+	prefix="$OSPREY ${tool_args}"
 elif [ "${tool}" == "mage" ]; then
-	prefix="${project_dir}/mage/bin/mage ${tool_args}"
+	prefix="$MAGE ${tool_args}"
 elif [ "${tool}" == "baseline" ]; then
 	prefix=""
 else
@@ -82,8 +101,8 @@ else
 fi
 
 if [ "${mem_limit}" != "" ]; then
-	sudo cgcreate -g memory:/osprey
-	sudo cgset -r memory.high="${mem_limit}G" osprey
+	$SUDO cgcreate -g memory:/osprey
+	$SUDO cgset -r memory.high="${mem_limit}G" osprey
 	prefix="cgexec -g memory:osprey ${prefix}"
 fi
 
@@ -92,24 +111,27 @@ if [ "${compile}" == "true" ]; then
 	make $compile_flags PROJECT_DIR=${project_dir}
 fi
 
+if [ ! -d bin ]; then
+	mkdir bin
+fi
 pushd bin
 
 if [ "${calculate_only}" != "true" ]; then
-	LD_LIBRARY_PATH=${lib_path} ./ckks_utils keygen
-	LD_LIBRARY_PATH=${lib_path} ./example_input real_statistics ${input_size} 1
-	LD_LIBRARY_PATH=${lib_path} ./ckks_utils encrypt_file ${batch_size} 2 real_statistics_${input_size}_0_garbler.input
+	LD_LIBRARY_PATH=${lib_path} $CKKS_UTILS keygen
+	LD_LIBRARY_PATH=${lib_path} $EXAMPLE_INPUT real_statistics ${input_size} 1
+	LD_LIBRARY_PATH=${lib_path} $CKKS_UTILS encrypt_file ${batch_size} 2 real_statistics_${input_size}_0_garbler.input
 	echo size is ${input_size}
 fi
 
 echo expected output is $(od -An -f real_statistics_${input_size}_0.expected)
 if [ "${tool}" == "osprey" -o "${tool}" == "baseline" ]; then
-	echo 0 | sudo tee /sys/kernel/tracing/trace
-	echo nop | sudo tee /sys/kernel/tracing/current_tracer
-	echo 1 | sudo tee /sys/kernel/tracing/events/tlb/tlb_flush/enable
-	echo 1 | sudo tee /sys/kernel/tracing/tracing_on
-	sudo LD_LIBRARY_PATH=${lib_path} ${prefix} \
-		./ckks_utils real_statistics $(( input_size / batch_size )) real_statistics_${input_size}_0_garbler.input real_statistics_${input_size}_0_garbler.output | tee -a ${log_file}
-	echo 0 | sudo tee /sys/kernel/tracing/tracing_on
+	echo 0 | $SUDO tee /sys/kernel/tracing/trace
+	echo nop | $SUDO tee /sys/kernel/tracing/current_tracer
+	echo 1 | $SUDO tee /sys/kernel/tracing/events/tlb/tlb_flush/enable
+	echo 1 | $SUDO tee /sys/kernel/tracing/tracing_on
+	$SUDO LD_LIBRARY_PATH=${lib_path} ${prefix} \
+		$CKKS_UTILS real_statistics $(( input_size / batch_size )) real_statistics_${input_size}_0_garbler.input real_statistics_${input_size}_0_garbler.output | tee -a ${log_file}
+	echo 0 | $SUDO tee /sys/kernel/tracing/tracing_on
 elif [ "${tool}" == "mage" ]; then
 	page_shift=21
 	num_pages=32768
@@ -139,16 +161,17 @@ parties:
           external_port: 57000
           storage_path: garbler_swapfile_1
 EOF
-	sudo LD_LIBRARY_PATH=${lib_path} ./planner real_statistics ckks config.yaml 0 0 ${input_size} | tee -a ${log_file}
-	sudo LD_LIBRARY_PATH=${lib_path} ${prefix} ckks config.yaml 0 0 real_statistics_${input_size} | tee -a ${log_file}
-	sudo mv real_statistics_${input_size}_0.output real_statistics_${input_size}_0_garbler.output
+	$SUDO LD_LIBRARY_PATH=${lib_path} $PLANNER real_statistics ckks config.yaml 0 0 ${input_size} | tee -a ${log_file}
+	$SUDO LD_LIBRARY_PATH=${lib_path} ${prefix} ckks config.yaml 0 0 real_statistics_${input_size} | tee -a ${log_file}
+	$SUDO mv real_statistics_${input_size}_0.output real_statistics_${input_size}_0_garbler.output
 fi
-LD_LIBRARY_PATH=${lib_path} ./ckks_utils decrypt_file 1 real_statistics_${input_size}_0_garbler.output
+LD_LIBRARY_PATH=${lib_path} $CKKS_UTILS decrypt_file 1 real_statistics_${input_size}_0_garbler.output
 echo real output is $(od -An -f real_statistics_${input_size}_0_garbler.output)
 
 popd
 
 if [ "${mem_limit}" != "" ]; then
-	sudo cgdelete memory:/osprey
+	$SUDO cgdelete memory:/osprey
 fi
 
+export PATH=$PATH_SAVED
