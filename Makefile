@@ -27,6 +27,9 @@ MAGE_OBJECTS = $(addprefix $(BINDIR)/,$(MAGE_CPP_SOURCES:.cpp=.o))
 TEST_OBJECTS = $(addprefix $(BINDIR)/,$(MAGE_TEST_SOURCES:.cpp=.o))
 EXECUTABLES = $(addprefix $(BINDIR)/,$(MAGE_EXECUTABLE_NAMES))
 
+LD_LIBRARY_PATH := $(shell $(PROJECT_DIR)/mage/setup_osprey_library_path.sh)
+export LD_LIBRARY_PATH
+
 .PHONY: clean
 
 default: $(EXECUTABLES)
@@ -51,3 +54,16 @@ $(BINDIR)/src/%.o: src/%.cpp $(MAGE_HEADERS)
 
 clean:
 	rm -rf bin 2>/dev/null || true
+
+image: $(BINDIR)/ubuntu-base-22.04-base-amd64.tar.gz $(BINDIR)/rootfs $(PROJECT_DIR)/osprey/bin
+	tar -xzf $< -C $(BINDIR)/rootfs
+	cp $(PROJECT_DIR)/osprey/bin/libosprey.so $(BINDIR)/rootfs/usr/lib
+	cp $(PROJECT_DIR)/osprey/bin/osprey $(BINDIR)/rootfs/usr/bin
+	$(shell $(PROJECT_DIR)/mage/setup_osprey_library.sh)
+	tar -czf $(BINDIR)/mage-ubuntu-22.04.tar -C $(BINDIR)/rootfs .
+
+$(BINDIR)/ubuntu-base-22.04-base-amd64.tar.gz:
+	cd $(BINDIR) && wget https://cdimage.ubuntu.com/ubuntu-base/releases/22.04.5/release/ubuntu-base-22.04-base-amd64.tar.gz
+
+$(BINDIR)/rootfs:
+	mkdir -p $@
