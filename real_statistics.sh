@@ -19,7 +19,7 @@ current_date=$(date +%Y%m%d)
 
 lib_path=${project_dir}/install/oblivious-SEAL/lib:${project_dir}/install/tfhe/lib:${project_dir}/install/yaml-cpp/lib:${project_dir}/osprey/bin
 
-prefix=
+tool_cmd=
 log_file=/dev/null
 
 PATH_SAVED=$PATH
@@ -90,20 +90,25 @@ if [ "${enable_log}" == "true" ]; then
 fi
 
 if [ "${tool}" == "osprey" ]; then
-	prefix="$OSPREY ${tool_args}"
+	tool_cmd="$OSPREY ${tool_args}"
 elif [ "${tool}" == "mage" ]; then
-	prefix="$MAGE ${tool_args}"
+	tool_cmd="$MAGE ${tool_args}"
 elif [ "${tool}" == "baseline" ]; then
-	prefix=""
+	tool_cmd=""
 else
 	echo "Unknown tool" ${tool}
 	exit
 fi
 
+if [ -n "$(ldd bin/mage | grep "not found")" ]; then
+	SUDO="$SUDO LD_LIBRARY_PATH=${lib_path}"
+	export LD_LIBRARY_PATH=${lib_path}
+fi
+
 if [ "${mem_limit}" != "" ]; then
 	$SUDO cgcreate -g memory:/osprey
 	$SUDO cgset -r memory.high="${mem_limit}G" osprey
-	prefix="cgexec -g memory:osprey ${prefix}"
+	tool_cmd="cgexec -g memory:osprey ${tool_cmd}"
 fi
 
 if [ "${compile}" == "true" ]; then
@@ -117,9 +122,9 @@ fi
 pushd bin
 
 if [ "${calculate_only}" != "true" ]; then
-	LD_LIBRARY_PATH=${lib_path} $CKKS_UTILS keygen
-	LD_LIBRARY_PATH=${lib_path} $EXAMPLE_INPUT real_statistics ${input_size} 1
-	LD_LIBRARY_PATH=${lib_path} $CKKS_UTILS encrypt_file ${batch_size} 2 real_statistics_${input_size}_0_garbler.input
+	$CKKS_UTILS keygen
+	$EXAMPLE_INPUT real_statistics ${input_size} 1
+	$CKKS_UTILS encrypt_file ${batch_size} 2 real_statistics_${input_size}_0_garbler.input
 	echo size is ${input_size}
 fi
 
@@ -129,7 +134,7 @@ if [ "${tool}" == "osprey" -o "${tool}" == "baseline" ]; then
 	echo nop | $SUDO tee /sys/kernel/tracing/current_tracer
 	echo 1 | $SUDO tee /sys/kernel/tracing/events/tlb/tlb_flush/enable
 	echo 1 | $SUDO tee /sys/kernel/tracing/tracing_on
-	$SUDO LD_LIBRARY_PATH=${lib_path} ${prefix} \
+	$SUDO ${tool_cmd} \
 		$CKKS_UTILS real_statistics $(( input_size / batch_size )) real_statistics_${input_size}_0_garbler.input real_statistics_${input_size}_0_garbler.output | tee -a ${log_file}
 	echo 0 | $SUDO tee /sys/kernel/tracing/tracing_on
 elif [ "${tool}" == "mage" ]; then
@@ -161,11 +166,11 @@ parties:
           external_port: 57000
           storage_path: garbler_swapfile_1
 EOF
-	$SUDO LD_LIBRARY_PATH=${lib_path} $PLANNER real_statistics ckks config.yaml 0 0 ${input_size} | tee -a ${log_file}
-	$SUDO LD_LIBRARY_PATH=${lib_path} ${prefix} ckks config.yaml 0 0 real_statistics_${input_size} | tee -a ${log_file}
+	$SUDO $PLANNER real_statistics ckks config.yaml 0 0 ${input_size} | tee -a ${log_file}
+	$SUDO ${tool_cmd} ckks config.yaml 0 0 real_statistics_${input_size} | tee -a ${log_file}
 	$SUDO mv real_statistics_${input_size}_0.output real_statistics_${input_size}_0_garbler.output
 fi
-LD_LIBRARY_PATH=${lib_path} $CKKS_UTILS decrypt_file 1 real_statistics_${input_size}_0_garbler.output
+$CKKS_UTILS decrypt_file 1 real_statistics_${input_size}_0_garbler.output
 echo real output is $(od -An -f real_statistics_${input_size}_0_garbler.output)
 
 popd
