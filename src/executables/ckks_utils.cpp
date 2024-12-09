@@ -476,7 +476,7 @@ int main(int argc, char** argv) {
         seal::RelinKeys relin_keys = from_file<seal::RelinKeys>(context, "relinkeys.ckks");
 
         int problem_size = std::stoi(argv[2]);
-		int add_rounds = std::stoi(argv[3]);
+		int round_num = std::stoi(argv[3]);
         std::ifstream input_file(argv[4], std::ios::binary);
         std::ofstream output_file(argv[5], std::ios::binary);
 
@@ -496,7 +496,7 @@ int main(int argc, char** argv) {
         seal::Ciphertext sum = input_points[0];
 
 		std::chrono::system_clock::time_point calc_start_time = std::chrono::system_clock::now();
-        for (int i = 0; i != add_rounds; i++) {
+        for (int i = 0; i != round_num; i++) {
             for (int j = 0; j != problem_size; j++) {
                 evaluator.add_inplace(sum, input_points[j]);
             }
