@@ -410,12 +410,12 @@ int main(int argc, char** argv) {
 		std::chrono::system_clock::time_point calc_start_time = std::chrono::system_clock::now();
         for (int i = 1; i != problem_size; i++) {
 			size_t original_size, resized_size;
-            evaluator.add_inplace(sum, input_points[i]);
+            // evaluator.add_inplace(sum, input_points[i]);
 			original_size = input_points[i].dyn_array_size();
             // evaluator.square_inplace(input_points[i]);
 			resized_size = input_points[i].dyn_array_size();
             // evaluator.add_inplace(sum_squares, input_points[i]);
-            evaluator.add_inplace(sum, input_points[i]);
+            // evaluator.add_inplace(sum, input_points[i]);
 			increased_size += resized_size - original_size;
 			// std::cout << "Size change from " << original_size << " to " << resized_size << std::endl;
         }
@@ -461,6 +461,65 @@ int main(int argc, char** argv) {
 
         mean.save(output_file);
         variance.save(output_file);
+
+        auto end = std::chrono::steady_clock::now();
+        std::chrono::milliseconds latency_ms = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+
+        std::cout << latency_ms.count() << " ms" << std::endl;
+    } else if (std::strcmp(argv[1], "real_sum") == 0) {
+        check_num_args(argc, 6);
+
+        seal::EncryptionParameters parms = parms_from_file("parms.ckks");
+        seal::SEALContext context(parms);
+        seal::Evaluator evaluator(context);
+
+        seal::RelinKeys relin_keys = from_file<seal::RelinKeys>(context, "relinkeys.ckks");
+
+        int problem_size = std::stoi(argv[2]);
+		int add_rounds = std::stoi(argv[3]);
+        std::ifstream input_file(argv[4], std::ios::binary);
+        std::ofstream output_file(argv[5], std::ios::binary);
+
+        auto start = std::chrono::steady_clock::now();
+
+		std::cout << "Starting loading ciphertext" << std::endl;
+
+		std::chrono::system_clock::time_point load_cph_start_time = std::chrono::system_clock::now();
+        std::vector<seal::Ciphertext> input_points(problem_size);
+        for (int i = 0; i != problem_size; i++) {
+            input_points[i].load(context, input_file);
+        }
+		std::chrono::system_clock::time_point load_cph_end_time = std::chrono::system_clock::now();
+		std::cout << "Finished loading ciphertext" << std::endl;
+		std::cout << "Time taken to load ciphertext is " << std::chrono::duration_cast<std::chrono::milliseconds>(load_cph_end_time - load_cph_start_time).count() << " ms" << std::endl;
+
+        seal::Ciphertext sum = input_points[0];
+
+		std::chrono::system_clock::time_point calc_start_time = std::chrono::system_clock::now();
+        for (int i = 0; i != add_rounds; i++) {
+            for (int j = 0; j != problem_size; j++) {
+                evaluator.add_inplace(sum, input_points[j]);
+            }
+		}
+		evaluator.sub_inplace(sum, input_points[0]);
+		std::chrono::system_clock::time_point calc_end_time = std::chrono::system_clock::now();
+		std::cout << "Finished calculating" << std::endl;
+		std::cout << "Time taken to calculate is " << std::chrono::duration_cast<std::chrono::milliseconds>(calc_end_time - calc_start_time).count() << " ms" << std::endl;
+
+		std::cout << "Slot count calculated is " << (*context.first_context_data()).parms().poly_modulus_degree() << std::endl;
+        seal::CKKSEncoder encoder(context);
+		std::cout << "Slot count is " << encoder.slot_count() << std::endl;
+        
+        {
+            seal::Plaintext reciprocal_size;
+            encoder.encode(1 / static_cast<double>(problem_size), ckks_scale, reciprocal_size);
+            evaluator.multiply_plain_inplace(sum, reciprocal_size);
+            evaluator.relinearize_inplace(sum, relin_keys);
+            evaluator.rescale_to_next_inplace(sum);
+            sum.scale() = ckks_scale;
+        }
+
+        sum.save(output_file);
 
         auto end = std::chrono::steady_clock::now();
         std::chrono::milliseconds latency_ms = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);

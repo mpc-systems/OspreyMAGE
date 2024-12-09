@@ -157,14 +157,6 @@ parties:
           external_host: localhost
           external_port: 57000
           storage_path: evaluator_swapfile_1
-
-    # Garbler
-    - workers:
-        - internal_host: localhost
-          internal_port: 56000
-          external_host: localhost
-          external_port: 57000
-          storage_path: garbler_swapfile_1
 EOF
 	$SUDO $PLANNER real_statistics ckks config.yaml 0 0 ${input_size} | tee -a ${log_file}
 	$SUDO ${tool_cmd} ckks config.yaml 0 0 real_statistics_${input_size} | tee -a ${log_file}
