@@ -510,15 +510,6 @@ int main(int argc, char** argv) {
         seal::CKKSEncoder encoder(context);
 		std::cout << "Slot count is " << encoder.slot_count() << std::endl;
         
-        {
-            seal::Plaintext reciprocal_size;
-            encoder.encode(1 / static_cast<double>(problem_size), ckks_scale, reciprocal_size);
-            evaluator.multiply_plain_inplace(sum, reciprocal_size);
-            evaluator.relinearize_inplace(sum, relin_keys);
-            evaluator.rescale_to_next_inplace(sum);
-            sum.scale() = ckks_scale;
-        }
-
         sum.save(output_file);
 
         auto end = std::chrono::steady_clock::now();
