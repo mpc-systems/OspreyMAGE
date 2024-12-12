@@ -409,15 +409,9 @@ int main(int argc, char** argv) {
 		size_t increased_size = 0;
 		std::chrono::system_clock::time_point calc_start_time = std::chrono::system_clock::now();
         for (int i = 1; i != problem_size; i++) {
-			size_t original_size, resized_size;
-            // evaluator.add_inplace(sum, input_points[i]);
-			original_size = input_points[i].dyn_array_size();
-            // evaluator.square_inplace(input_points[i]);
-			resized_size = input_points[i].dyn_array_size();
-            // evaluator.add_inplace(sum_squares, input_points[i]);
-            // evaluator.add_inplace(sum, input_points[i]);
-			increased_size += resized_size - original_size;
-			// std::cout << "Size change from " << original_size << " to " << resized_size << std::endl;
+            evaluator.add_inplace(sum, input_points[i]);
+            evaluator.square_inplace(input_points[i]);
+            evaluator.add_inplace(sum_squares, input_points[i]);
         }
 		std::chrono::system_clock::time_point calc_end_time = std::chrono::system_clock::now();
 		std::cout << "Finished calculating" << std::endl;
