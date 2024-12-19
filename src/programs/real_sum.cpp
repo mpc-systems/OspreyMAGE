@@ -52,11 +52,16 @@ namespace mage::programs::real_sum {
             local_result = LeveledBatch<2, true>(0);
         } else {
 			local_result = locals[0] + locals[0] - locals[0];
+
 			for (std::size_t i = 0; i != round_num; i++) {
 				for (std::size_t j = 0; j != locals.size(); j++) {
-            	    local_result = local_result + locals[j];
+                    locals[j] = locals[j] + locals[j];
             	}
 			}
+			for (std::size_t i = 0; i != locals.size(); i++) {
+				local_result = local_result + locals[i];
+			}
+
 			local_result = local_result - locals[0];
         }
 

@@ -120,10 +120,10 @@ if [ "${compile}" == "true" ]; then
 	make $compile_flags PROJECT_DIR=${project_dir}
 fi
 
-if [ ! -d bin ]; then
-	mkdir bin
+if [ ! -d data ]; then
+	mkdir data
 fi
-pushd bin
+pushd data
 
 if [ "${calculate_only}" != "true" ]; then
 	$CKKS_UTILS keygen

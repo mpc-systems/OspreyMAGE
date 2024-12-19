@@ -1,6 +1,8 @@
 bin/*
 doxygen/*
 logs/*
+data/*
+
 *.cir
 *.lin
 *.ann
