@@ -488,16 +488,16 @@ int main(int argc, char** argv) {
 		std::cout << "Time taken to load ciphertext is " << std::chrono::duration_cast<std::chrono::milliseconds>(load_cph_end_time - load_cph_start_time).count() << " ms" << std::endl;
 
 		std::chrono::system_clock::time_point calc_start_time = std::chrono::system_clock::now();
+        seal::Ciphertext sum = input_points[0];
         for (int i = 0; i != round_num; i++) {
             for (int j = 0; j != problem_size; j++) {
-                evaluator.add_inplace(input_points[j], input_points[j]);
+                evaluator.add_inplace(sum, input_points[j]);
             }
 		}
 
-        seal::Ciphertext sum = input_points[0];
-		for (int i = 1; i != problem_size; i++) {
-			evaluator.add_inplace(sum, input_points[i]);
-		}
+		// for (int i = 1; i != problem_size; i++) {
+		// 	evaluator.add_inplace(sum, input_points[i]);
+		// }
 		std::chrono::system_clock::time_point calc_end_time = std::chrono::system_clock::now();
 		std::cout << "Finished calculating" << std::endl;
 		std::cout << "Time taken to calculate is " << std::chrono::duration_cast<std::chrono::milliseconds>(calc_end_time - calc_start_time).count() << " ms" << std::endl;
