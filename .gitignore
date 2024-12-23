@@ -12,3 +12,4 @@ data/*
 *.yaml
 
 *.bak
+*.trace
