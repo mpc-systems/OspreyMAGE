@@ -376,7 +376,7 @@ int main(int argc, char** argv) {
             std::cout << value << std::endl;
         }
     } else if (std::strcmp(argv[1], "real_statistics") == 0) {
-        check_num_args(argc, 5);
+        check_num_args(argc, 6);
 
         seal::EncryptionParameters parms = parms_from_file("parms.ckks");
 		std::cout << "poly_modulus_degree is " << parms.poly_modulus_degree() << std::endl;
@@ -387,8 +387,9 @@ int main(int argc, char** argv) {
         seal::RelinKeys relin_keys = from_file<seal::RelinKeys>(context, "relinkeys.ckks");
 
         int problem_size = std::stoi(argv[2]);
-        std::ifstream input_file(argv[3], std::ios::binary);
-        std::ofstream output_file(argv[4], std::ios::binary);
+        int round_num = std::stoi(argv[3]);
+        std::ifstream input_file(argv[4], std::ios::binary);
+        std::ofstream output_file(argv[5], std::ios::binary);
 
         auto start = std::chrono::steady_clock::now();
 
@@ -403,17 +404,26 @@ int main(int argc, char** argv) {
 		std::cout << "Finished loading ciphertext" << std::endl;
 		std::cout << "Time taken to load ciphertext is " << std::chrono::duration_cast<std::chrono::milliseconds>(load_cph_end_time - load_cph_start_time).count() << " ms" << std::endl;
 
+		std::vector<seal::Ciphertext> squared_points(problem_size);
         seal::Ciphertext sum_squares;
+		seal::Ciphertext temp_square;
         evaluator.square(input_points[0], sum_squares);
-        seal::Ciphertext& sum = input_points[0];
+		evaluator.square(input_points[0], temp_square);
+        seal::Ciphertext sum = input_points[0];
 		size_t increased_size = 0;
 		std::chrono::system_clock::time_point calc_start_time = std::chrono::system_clock::now();
-        for (int i = 1; i != problem_size; i++) {
-            evaluator.add_inplace(sum, input_points[i]);
-            evaluator.square_inplace(input_points[i]);
-            evaluator.add_inplace(sum_squares, input_points[i]);
-        }
+		for (int i = 0; i != round_num; i++) {
+			for (int j = 0; j != problem_size; j++) {
+        	    evaluator.add_inplace(sum, input_points[j]);
+				if (i == 0) {
+					evaluator.square(input_points[j], squared_points[j]);
+				}
+        	    evaluator.add_inplace(sum_squares, squared_points[j]);
+        	}
+		}
 		std::chrono::system_clock::time_point calc_end_time = std::chrono::system_clock::now();
+		evaluator.sub_inplace(sum_squares, temp_square);
+		evaluator.sub_inplace(sum, input_points[0]);
 		std::cout << "Finished calculating" << std::endl;
 		std::cout << "Time taken to calculate is " << std::chrono::duration_cast<std::chrono::milliseconds>(calc_end_time - calc_start_time).count() << " ms" << std::endl;
         evaluator.relinearize_inplace(sum_squares, relin_keys);

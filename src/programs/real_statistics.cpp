@@ -54,6 +54,7 @@ namespace mage::programs::real_statistics {
 
     void create_real_statistics_circuit(const ProgramOptions& args) {
         int input_array_length = args.problem_size;
+		int round_num = args.worker_config->get("round_num")->as_int();
 
         ClusterUtils utils;
         utils.self_id = args.worker_index;
@@ -68,6 +69,8 @@ namespace mage::programs::real_statistics {
         program_ptr->start_timer();
 
         std::vector<LeveledBatch<2, true>>& locals = inputs.get_locals();
+		std::vector<LeveledBatch<2, false>> locals_squared_wo_norm;
+		locals_squared_wo_norm.resize(locals.size());
 
         Stats local;
         if (locals.size() == 0) {
@@ -75,11 +78,19 @@ namespace mage::programs::real_statistics {
             local.sum_squares = LeveledBatch<1, true>(0);
         } else {
             LeveledBatch<2, false> temp = locals[0].multiply_without_normalizing(locals[0]);
-            local.sum = std::move(locals[0]);
-            for (std::size_t i = 1; i != locals.size(); i++) {
-                temp = temp + locals[i].multiply_without_normalizing(locals[i]);
-                local.sum = local.sum + locals[i];
-            }
+            local.sum = locals[0] + locals[0] - locals[0];
+			for (std::size_t i = 0; i != round_num; i++) {
+				for (std::size_t j = 0; j != locals.size(); j++) {
+					if (i == 0) {
+						temp = temp + locals[j].multiply_without_normalizing(locals[j]);
+						locals_squared_wo_norm[j] = locals[j].multiply_without_normalizing(locals[j]);
+					}
+					temp = temp + locals_squared_wo_norm[j];
+            	    local.sum = local.sum + locals[j];
+            	}
+			}
+			temp = temp - locals[0].multiply_without_normalizing(locals[0]);
+			local.sum = local.sum - locals[0];
             local.sum_squares = temp.renormalize();
         }
 

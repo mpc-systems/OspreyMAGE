@@ -7,6 +7,7 @@ compile=
 compile_flags=
 
 input_size=
+round_num=
 mem_limit=
 calculate_only=
 enable_log=
@@ -59,6 +60,9 @@ for flag in "$@"; do
 			;;
 		--input_size=*)
 			input_size=$(echo $flag | awk -F = '{print $2}')
+			;;
+		--round_num=*)
+			round_num=$(echo $flag | awk -F = '{print $2}')
 			;;
 		--mem_limit=*)
 			mem_limit=$(echo $flag | awk -F = '{print $2}')
@@ -116,10 +120,10 @@ if [ "${compile}" == "true" ]; then
 	make $compile_flags PROJECT_DIR=${project_dir}
 fi
 
-if [ ! -d bin ]; then
-	mkdir bin
+if [ ! -d data ]; then
+	mkdir data
 fi
-pushd bin
+pushd data
 
 if [ "${calculate_only}" != "true" ]; then
 	$CKKS_UTILS keygen
@@ -135,7 +139,7 @@ if [ "${tool}" == "osprey" -o "${tool}" == "baseline" ]; then
 	echo 1 | $SUDO tee /sys/kernel/tracing/events/tlb/tlb_flush/enable
 	echo 1 | $SUDO tee /sys/kernel/tracing/tracing_on
 	$SUDO ${tool_cmd} \
-		$CKKS_UTILS real_statistics $(( input_size / batch_size )) real_statistics_${input_size}_0_garbler.input real_statistics_${input_size}_0_garbler.output | tee -a ${log_file}
+		$CKKS_UTILS real_statistics $(( input_size / batch_size )) $round_num real_statistics_${input_size}_0_garbler.input real_statistics_${input_size}_0_garbler.output | tee -a ${log_file}
 	echo 0 | $SUDO tee /sys/kernel/tracing/tracing_on
 elif [ "${tool}" == "mage" ]; then
 	page_shift=21
@@ -157,6 +161,7 @@ parties:
           external_host: localhost
           external_port: 57000
           storage_path: evaluator_swapfile_1
+          round_num: ${round_num}
 EOF
 	$SUDO $PLANNER real_statistics ckks config.yaml 0 0 ${input_size} | tee -a ${log_file}
 	$SUDO ${tool_cmd} ckks config.yaml 0 0 real_statistics_${input_size} | tee -a ${log_file}
