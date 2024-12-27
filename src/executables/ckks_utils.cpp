@@ -19,6 +19,7 @@
  * along with MAGE.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -635,6 +636,84 @@ int main(int argc, char** argv) {
 		std::cout << "Slot count is " << encoder.slot_count() << std::endl;
         
 		for (int i = 0; i != problem_size; i++) {
+			result[i].save(output_file);
+		}
+
+        auto end = std::chrono::steady_clock::now();
+        std::chrono::milliseconds latency_ms = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+
+        std::cout << latency_ms.count() << " ms" << std::endl;
+	} else if (std::strcmp(argv[1], "real_tiled_matrix_multiply") == 0) {
+		check_num_args(argc, 6);
+
+        seal::EncryptionParameters parms = parms_from_file("parms.ckks");
+        seal::SEALContext context(parms);
+        seal::Evaluator evaluator(context);
+
+        seal::RelinKeys relin_keys = from_file<seal::RelinKeys>(context, "relinkeys.ckks");
+
+		std::size_t problem_size = static_cast<std::size_t>(std::stoi(argv[2]));
+		std::size_t tile_size = static_cast<std::size_t>(std::stoi(argv[3]));
+        std::ifstream input_file(argv[4], std::ios::binary);
+        std::ofstream output_file(argv[5], std::ios::binary);
+
+        auto start = std::chrono::steady_clock::now();
+
+		std::cout << "Starting loading ciphertext" << std::endl;
+
+		std::chrono::system_clock::time_point load_cph_start_time = std::chrono::system_clock::now();
+        std::vector<seal::Ciphertext> input_points_a(problem_size * problem_size);
+        std::vector<seal::Ciphertext> input_points_b(problem_size * problem_size);
+        for (int i = 0; i != problem_size * problem_size; i++) {
+            input_points_a[i].load(context, input_file);
+        }
+        for (int i = 0; i != problem_size * problem_size; i++) {
+            input_points_b[i].load(context, input_file);
+        }
+		std::chrono::system_clock::time_point load_cph_end_time = std::chrono::system_clock::now();
+
+		std::cout << "Finished loading ciphertext" << std::endl;
+		std::cout << "Time taken to load ciphertext is " << std::chrono::duration_cast<std::chrono::milliseconds>(load_cph_end_time - load_cph_start_time).count() << " ms" << std::endl;
+
+		std::vector<seal::Ciphertext> result(problem_size * problem_size);
+
+		std::chrono::system_clock::time_point calc_start_time = std::chrono::system_clock::now();
+        for (std::size_t batch_row_a = 0; batch_row_a < problem_size; batch_row_a += tile_size) {
+            for (std::size_t batch_col_b = 0; batch_col_b < problem_size; batch_col_b += tile_size) {
+                for (std::size_t batch_cols_a_rows_b = 0; batch_cols_a_rows_b < problem_size; batch_cols_a_rows_b += tile_size) {
+                    /* Multiply the submatrices. */
+                    for (std::size_t row_a = batch_row_a; row_a < problem_size && row_a < batch_row_a + tile_size; row_a++) {
+                        for (std::size_t col_b = batch_col_b; col_b < problem_size && col_b < batch_col_b + tile_size; col_b++) {
+                            /* This goes in result at row row_a and column col_b. */
+                            std::size_t i_batch = (row_a - batch_row_a) * tile_size + (col_b - batch_col_b);
+                            std::size_t dot_product_size = std::min(tile_size, problem_size - batch_cols_a_rows_b);
+							seal::Ciphertext dot_product_result;
+							evaluator.multiply(input_points_a[row_a * problem_size + batch_cols_a_rows_b], input_points_b[col_b * problem_size + batch_cols_a_rows_b], dot_product_result);
+							for (std::size_t i = 1; i < dot_product_size; i++) {
+								seal::Ciphertext temp;
+								evaluator.multiply(input_points_a[row_a * problem_size + batch_cols_a_rows_b + i], input_points_b[col_b * problem_size + batch_cols_a_rows_b + i], temp);
+								evaluator.add_inplace(dot_product_result, temp);
+							}
+                            if (result[row_a * problem_size + col_b].size() != 0) {
+								evaluator.add_inplace(result[row_a * problem_size + col_b], dot_product_result);
+                            } else {
+                                result[row_a * problem_size + col_b] = std::move(dot_product_result);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+		std::chrono::system_clock::time_point calc_end_time = std::chrono::system_clock::now();
+
+		std::cout << "Finished calculating" << std::endl;
+		std::cout << "Time taken to calculate is " << std::chrono::duration_cast<std::chrono::milliseconds>(calc_end_time - calc_start_time).count() << " ms" << std::endl;
+
+		std::cout << "Slot count calculated is " << (*context.first_context_data()).parms().poly_modulus_degree() << std::endl;
+        seal::CKKSEncoder encoder(context);
+		std::cout << "Slot count is " << encoder.slot_count() << std::endl;
+        
+		for (int i = 0; i != problem_size * problem_size; i++) {
 			result[i].save(output_file);
 		}
 
