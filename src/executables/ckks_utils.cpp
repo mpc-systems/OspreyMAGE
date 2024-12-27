@@ -583,7 +583,66 @@ int main(int argc, char** argv) {
         std::chrono::milliseconds latency_ms = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
 
         std::cout << latency_ms.count() << " ms" << std::endl;
-	}else {
+	} else if (std::strcmp(argv[1], "real_matrix_vector_multiply") == 0) {
+		check_num_args(argc, 5);
+
+        seal::EncryptionParameters parms = parms_from_file("parms.ckks");
+        seal::SEALContext context(parms);
+        seal::Evaluator evaluator(context);
+
+        seal::RelinKeys relin_keys = from_file<seal::RelinKeys>(context, "relinkeys.ckks");
+
+        int problem_size = std::stoi(argv[2]);
+        std::ifstream input_file(argv[3], std::ios::binary);
+        std::ofstream output_file(argv[4], std::ios::binary);
+
+        auto start = std::chrono::steady_clock::now();
+
+		std::cout << "Starting loading ciphertext" << std::endl;
+
+		std::chrono::system_clock::time_point load_cph_start_time = std::chrono::system_clock::now();
+        std::vector<seal::Ciphertext> input_points_vector(problem_size);
+        std::vector<seal::Ciphertext> input_points_matrix(problem_size * problem_size);
+        for (int i = 0; i != problem_size; i++) {
+			input_points_vector[i].load(context, input_file);
+        }
+        for (int i = 0; i != problem_size * problem_size; i++) {
+			input_points_matrix[i].load(context, input_file);
+        }
+		std::chrono::system_clock::time_point load_cph_end_time = std::chrono::system_clock::now();
+
+		std::cout << "Finished loading ciphertext" << std::endl;
+		std::cout << "Time taken to load ciphertext is " << std::chrono::duration_cast<std::chrono::milliseconds>(load_cph_end_time - load_cph_start_time).count() << " ms" << std::endl;
+
+		std::vector<seal::Ciphertext> result(problem_size * problem_size);
+
+		std::chrono::system_clock::time_point calc_start_time = std::chrono::system_clock::now();
+		for (int row_matrix = 0; row_matrix != problem_size; row_matrix++) {
+			evaluator.multiply(input_points_matrix[row_matrix * problem_size], input_points_vector[0], result[row_matrix]);
+			for (int i = 1; i != problem_size; i++) {
+				seal::Ciphertext temp;
+				evaluator.multiply(input_points_matrix[row_matrix * problem_size + i], input_points_vector[i], temp);
+				evaluator.add_inplace(result[row_matrix], temp);
+			}
+		}
+		std::chrono::system_clock::time_point calc_end_time = std::chrono::system_clock::now();
+
+		std::cout << "Finished calculating" << std::endl;
+		std::cout << "Time taken to calculate is " << std::chrono::duration_cast<std::chrono::milliseconds>(calc_end_time - calc_start_time).count() << " ms" << std::endl;
+
+		std::cout << "Slot count calculated is " << (*context.first_context_data()).parms().poly_modulus_degree() << std::endl;
+        seal::CKKSEncoder encoder(context);
+		std::cout << "Slot count is " << encoder.slot_count() << std::endl;
+        
+		for (int i = 0; i != problem_size; i++) {
+			result[i].save(output_file);
+		}
+
+        auto end = std::chrono::steady_clock::now();
+        std::chrono::milliseconds latency_ms = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+
+        std::cout << latency_ms.count() << " ms" << std::endl;
+	} else {
         std::cerr << "Unknown command " << argv[1] << std::endl;
         std::abort();
     }
