@@ -90,7 +90,7 @@ if [ "${enable_log}" == "true" ]; then
 	echo Tool args: ${tool_args} | tee -a ${log_file}
 	echo Input size: ${input_size} | tee -a ${log_file}
 	echo Batch size: ${batch_size} | tee -a ${log_file}
-	echo Memory limit: ${mem_limit} | tee -a ${log_file}
+	echo Memory limit: ${mem_limit}M | tee -a ${log_file}
 fi
 
 if [ "${tool}" == "osprey" ]; then
@@ -111,7 +111,7 @@ fi
 
 if [ "${mem_limit}" != "" ]; then
 	$SUDO cgcreate -g memory:/osprey
-	$SUDO cgset -r memory.high="${mem_limit}G" osprey
+	$SUDO cgset -r memory.high="${mem_limit}M" osprey
 	tool_cmd="cgexec -g memory:osprey ${tool_cmd}"
 fi
 
@@ -145,7 +145,7 @@ elif [ "${tool}" == "mage" ]; then
 	page_shift=21
 	num_pages=32768
 	if [ "${mem_limit}" != "" ]; then
-		num_pages=$(( ( ( mem_limit << 30 ) >> page_shift ) - 48 ))
+		num_pages=$(( ( ( mem_limit << 20 ) >> page_shift ) - 48 ))
 	fi
 	cat <<EOF >config.yaml
 page_shift: ${page_shift}
