@@ -134,13 +134,13 @@ fi
 
 echo expected output is $(od -An -f real_sum_${input_size}_0.expected)
 if [ "${tool}" == "osprey" -o "${tool}" == "baseline" ]; then
-	echo 0 | $SUDO tee /sys/kernel/tracing/trace
-	echo nop | $SUDO tee /sys/kernel/tracing/current_tracer
-	echo 1 | $SUDO tee /sys/kernel/tracing/events/tlb/tlb_flush/enable
-	echo 1 | $SUDO tee /sys/kernel/tracing/tracing_on
+	# echo 0 | $SUDO tee /sys/kernel/tracing/trace
+	# echo nop | $SUDO tee /sys/kernel/tracing/current_tracer
+	# echo 1 | $SUDO tee /sys/kernel/tracing/events/tlb/tlb_flush/enable
+	# echo 1 | $SUDO tee /sys/kernel/tracing/tracing_on
 	$SUDO ${tool_cmd} \
 		$CKKS_UTILS real_sum $(( input_size / batch_size )) $round_num real_sum_${input_size}_0_garbler.input real_sum_${input_size}_0_garbler.output | tee -a ${log_file}
-	echo 0 | $SUDO tee /sys/kernel/tracing/tracing_on
+	# echo 0 | $SUDO tee /sys/kernel/tracing/tracing_on
 elif [ "${tool}" == "mage" ]; then
 	page_shift=21
 	num_pages=32768
