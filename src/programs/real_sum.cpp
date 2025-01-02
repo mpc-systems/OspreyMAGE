@@ -55,11 +55,8 @@ namespace mage::programs::real_sum {
 
 			for (std::size_t i = 0; i != round_num; i++) {
 				for (std::size_t j = 0; j != locals.size(); j++) {
-                    locals[j] = locals[j] + locals[j];
+					local_result = local_result + locals[j];
             	}
-			}
-			for (std::size_t i = 0; i != locals.size(); i++) {
-				local_result = local_result + locals[i];
 			}
 
 			local_result = local_result - locals[0];
