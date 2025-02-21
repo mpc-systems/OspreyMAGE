@@ -1,9 +1,13 @@
 CXX = clang++
-CXXFLAGS = -std=c++20 -Ofast -DNDEBUG -fPIE -march=native -ggdb3 -pthread -I./src/
+CXXFLAGS = -std=c++20 -Ofast -DNDEBUG -fPIC -march=native -ggdb3 -pthread -I./src/
 LDFLAGS = -pthread -laio -lssl -lcrypto
 
 ifndef PROJECT_DIR
 $(error PROJECT_DIR is not set)
+endif
+
+ifndef BINDIR
+BINDIR = $(PROJECT_DIR)/mage/bin
 endif
 
 # Uncomment for tfhe support
@@ -22,7 +26,6 @@ MAGE_TEST_SOURCES = $(wildcard tests/*.cpp)
 MAGE_EXECUTABLE_SOURCES = $(wildcard src/executables/*.cpp)
 MAGE_EXECUTABLE_NAMES = $(foreach file,$(MAGE_EXECUTABLE_SOURCES),$(notdir $(basename $(file))))
 
-BINDIR = bin
 MAGE_OBJECTS = $(addprefix $(BINDIR)/,$(MAGE_CPP_SOURCES:.cpp=.o))
 TEST_OBJECTS = $(addprefix $(BINDIR)/,$(MAGE_TEST_SOURCES:.cpp=.o))
 EXECUTABLES = $(addprefix $(BINDIR)/,$(MAGE_EXECUTABLE_NAMES))
@@ -51,6 +54,11 @@ $(BINDIR)/%: $(MAGE_OBJECTS) $(BINDIR)/src/executables/%.o
 $(BINDIR)/src/%.o: src/%.cpp $(MAGE_HEADERS)
 	mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
+
+lib: $(MAGE_OBJECTS)
+	mkdir -p $(BINDIR)/lib
+	$(CXX) $(LDFLAGS) -shared $+ -o $(BINDIR)/lib/libmage.so
+	ar rcs $(BINDIR)/lib/libmage.a $+
 
 clean:
 	rm -rf bin 2>/dev/null || true
