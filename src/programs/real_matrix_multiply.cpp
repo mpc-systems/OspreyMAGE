@@ -38,7 +38,7 @@ namespace mage::programs::real_matrix_multiply {
             for (std::size_t col_b = 0; col_b != num_cols_b; col_b++) {
                 /* This goes in result at row row_a and column col_b. */
                 std::size_t i = row_a * num_cols_b + col_b;
-                result[i] = real_dot_product<0>(&matrix_a[row_a * num_cols_a_rows_b], &matrix_b[col_b * num_cols_a_rows_b], num_cols_a_rows_b);
+                result[i] = real_dot_product<level>(&matrix_a[row_a * num_cols_a_rows_b], &matrix_b[col_b * num_cols_a_rows_b], num_cols_a_rows_b);
             }
         }
         return result;
@@ -117,9 +117,9 @@ namespace mage::programs::real_matrix_multiply {
             } else {
                 tile_dimension = tile_size;
             }
-            result = local_tiled_matrix_multiply(tile_dimension, my_matrix_a.data(), my_matrix_a.size() / matrix_dimension, my_matrix_b.data(), my_matrix_b.size() / matrix_dimension, matrix_dimension);
+            result = local_tiled_matrix_multiply<level>(tile_dimension, my_matrix_a.data(), my_matrix_a.size() / matrix_dimension, my_matrix_b.data(), my_matrix_b.size() / matrix_dimension, matrix_dimension);
         } else {
-            result = local_naive_matrix_multiply(my_matrix_a.data(), my_matrix_a.size() / matrix_dimension, my_matrix_b.data(), my_matrix_b.size() / matrix_dimension, matrix_dimension);
+            result = local_naive_matrix_multiply<level>(my_matrix_a.data(), my_matrix_a.size() / matrix_dimension, my_matrix_b.data(), my_matrix_b.size() / matrix_dimension, matrix_dimension);
         }
 
         program_ptr->stop_timer();
@@ -130,8 +130,8 @@ namespace mage::programs::real_matrix_multiply {
         }
     }
 
-    RegisterProgram real_naive_matrix_multiply("real_naive_matrix_multiply", "Naive matrix multiply with real numbers (problem_size = number of elements in one side of matrix)", create_real_matrix_multiply_circuit<0, false>);
-    RegisterProgram real_tiled_matrix_multiply("real_tiled_matrix_multiply", "Tiled matrix multiply with real numbers (problem_size = number of elements in one side of matrix)", create_real_matrix_multiply_circuit<0, true>);
-    RegisterProgram real_tiled_16_matrix_multiply("real_tiled_16_matrix_multiply", "Tiled matrix multiply with real numbers (problem_size = number of elements in one side of matrix)", create_real_matrix_multiply_circuit<0, true, 16>);
-    RegisterProgram real_tiled_64_matrix_multiply("real_tiled_64_matrix_multiply", "Tiled matrix multiply with real numbers (problem_size = number of elements in one side of matrix)", create_real_matrix_multiply_circuit<0, true, 64>);
+    RegisterProgram real_naive_matrix_multiply("real_naive_matrix_multiply", "Naive matrix multiply with real numbers (problem_size = number of elements in one side of matrix)", create_real_matrix_multiply_circuit<1, false>);
+    RegisterProgram real_tiled_matrix_multiply("real_tiled_matrix_multiply", "Tiled matrix multiply with real numbers (problem_size = number of elements in one side of matrix)", create_real_matrix_multiply_circuit<1, true>);
+    RegisterProgram real_tiled_16_matrix_multiply("real_tiled_16_matrix_multiply", "Tiled matrix multiply with real numbers (problem_size = number of elements in one side of matrix)", create_real_matrix_multiply_circuit<1, true, 16>);
+    RegisterProgram real_tiled_64_matrix_multiply("real_tiled_64_matrix_multiply", "Tiled matrix multiply with real numbers (problem_size = number of elements in one side of matrix)", create_real_matrix_multiply_circuit<1, true, 64>);
 }

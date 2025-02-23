@@ -33,7 +33,7 @@ namespace mage::programs::real_matrix_vector_multiply {
     template <std::int32_t level = 0>
     std::vector<LeveledBatch<level, true>> local_matrix_vector_multiply(LeveledBatch<level + 1, true>* matrix_a, std::size_t num_rows_a, LeveledBatch<level + 1, true>* vector_x, std::size_t num_cols_a_len_x) {
         std::vector<LeveledBatch<level, true>> result(num_rows_a);
-        for (std::size_t row_a = level; row_a != num_rows_a; row_a++) {
+        for (std::size_t row_a = 0; row_a != num_rows_a; row_a++) {
             result[row_a] = real_dot_product<level>(&matrix_a[row_a * num_cols_a_len_x], vector_x, num_cols_a_len_x);
         }
         return result;
@@ -74,5 +74,5 @@ namespace mage::programs::real_matrix_vector_multiply {
         }
     }
 
-    RegisterProgram real_matrix_vector_multiply("real_matrix_vector_multiply", "Matrix-Vector Multiply with real numbers (problem_size = number of elements in one side of matrix)", create_real_matrix_vector_multiply_circuit<0>);
+    RegisterProgram real_matrix_vector_multiply("real_matrix_vector_multiply", "Matrix-Vector Multiply with real numbers (problem_size = number of elements in one side of matrix)", create_real_matrix_vector_multiply_circuit<1>);
 }

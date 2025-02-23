@@ -37,7 +37,7 @@ export LD_LIBRARY_PATH
 
 default: $(EXECUTABLES)
 
-all: $(EXECUTABLES) tests
+all: $(EXECUTABLES) lib tests
 
 tests: $(BINDIR)/test
 
@@ -61,7 +61,7 @@ lib: $(MAGE_OBJECTS)
 	ar rcs $(BINDIR)/lib/libmage.a $+
 
 clean:
-	rm -rf bin 2>/dev/null || true
+	rm -rf $(BINDIR) 2>/dev/null || true
 
 image: $(BINDIR)/ubuntu-base-22.04-base-amd64.tar.gz $(BINDIR)/rootfs $(PROJECT_DIR)/osprey/bin $(EXECUTABLES)
 	tar -xzf $< -C $(BINDIR)/rootfs
