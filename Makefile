@@ -1,5 +1,5 @@
 CXX = clang++
-CXXFLAGS = -std=c++20 -Ofast -DNDEBUG -fPIC -march=native -ggdb3 -pthread -I./src/
+CXXFLAGS = -std=c++20 -Ofast -DNDEBUG -fPIC -march=native -ggdb3 -pthread -Wno-deprecated-declarations -I./src/
 LDFLAGS = -pthread -laio -lssl -lcrypto
 
 ifndef PROJECT_DIR
@@ -11,8 +11,8 @@ BINDIR = $(PROJECT_DIR)/mage/bin
 endif
 
 # Uncomment for tfhe support
-CXXFLAGS += -I$(PROJECT_DIR)/install/tfhe/include -DTFHE
-LDFLAGS += -L$(PROJECT_DIR)/install/tfhe/lib -ltfhe-spqlios-fma
+CXXFLAGS += -I$(PROJECT_DIR)/install/tfhe/include -DTFHE -I$(PROJECT_DIR)/osprey
+LDFLAGS += -L$(PROJECT_DIR)/install/tfhe/lib -ltfhe-spqlios-fma -L$(PROJECT_DIR)/osprey/bin -l:libosprey.so
 
 # Uncomment for ckks support
 CXXFLAGS += -DCKKS -I$(PROJECT_DIR)/install/oblivious-SEAL/include/SEAL-4.1 -I$(PROJECT_DIR)/osprey -I$(PROJECT_DIR)/install/yaml-cpp/include

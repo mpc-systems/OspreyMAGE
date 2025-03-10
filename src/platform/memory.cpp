@@ -24,8 +24,14 @@
 #include <cstdlib>
 #include <sys/mman.h>
 
+#include "lib/allocator.hpp"
+
 namespace mage::platform {
     void* allocate_resident_memory(std::size_t num_bytes, bool lazy) {
+		if (osprey::lib::content_oblivious_enabeled()) {
+			return osprey::lib::content_oblivious_malloc(num_bytes);
+		}
+
         int flags = MAP_PRIVATE | MAP_ANONYMOUS;
         if (!lazy) {
             flags |= (MAP_NORESERVE | MAP_POPULATE);
@@ -39,6 +45,11 @@ namespace mage::platform {
     }
 
     void deallocate_resident_memory(void* memory, std::size_t num_bytes) {
+		if (osprey::lib::content_oblivious_enabeled()) {
+			osprey::lib::content_oblivious_free(memory);
+			return;
+		}
+
         if (munmap(memory, num_bytes) != 0) {
             std::perror("deallocate_resident_memory -> munmap");
             std::abort();
