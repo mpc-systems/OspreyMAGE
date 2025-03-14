@@ -25,77 +25,91 @@
 #include <cstddef>
 #include <memory>
 #include <thread>
+
 #include "crypto/block.hpp"
 #include "crypto/ot/extension.hpp"
 #include "util/filebuffer.hpp"
 #include "util/userpipe.hpp"
 
 namespace mage::crypto::ot {
-    class CorrelatedExtensionSender : public ExtensionSender {
-    public:
-        void send(util::BufferedFileReader<false>& network_in, util::BufferedFileWriter<false>& network_out, block delta, block* first_choices, std::size_t num_choices);
+	class CorrelatedExtensionSender : public ExtensionSender {
+	public:
+		void send(
+			util::BufferedFileReader<false>& network_in, util::BufferedFileWriter<false>& network_out, block delta,
+			block* first_choices, std::size_t num_choices
+		);
 
-    protected:
-        void finish_send(block delta, block* first_choices, std::size_t num_choices, block* y, const block* qT);
-    };
+	protected:
+		void finish_send(block delta, block* first_choices, std::size_t num_choices, block* y, const block* qT);
+	};
 
-    class CorrelatedExtensionChooser : public ExtensionChooser {
-    public:
-        void choose(util::BufferedFileReader<false>& network_in, util::BufferedFileWriter<false>& network_out, const block* choices, block* results, std::size_t num_choices);
+	class CorrelatedExtensionChooser : public ExtensionChooser {
+	public:
+		void choose(
+			util::BufferedFileReader<false>& network_in, util::BufferedFileWriter<false>& network_out,
+			const block* choices, block* results, std::size_t num_choices
+		);
 
-    protected:
-        void finish_choose(const block* choices, block* results, std::size_t num_choices, const block* y, const block* tT);
-    };
+	protected:
+		void
+		finish_choose(const block* choices, block* results, std::size_t num_choices, const block* y, const block* tT);
+	};
 
-    class PipelinedCorrelatedExtSender : private CorrelatedExtensionSender {
-    public:
-        PipelinedCorrelatedExtSender(util::BufferedFileReader<false>& network_in, util::BufferedFileWriter<false>& network_out, block choice_delta, util::UserPipe<block>& results, std::size_t batch_size, std::size_t max_depth);
-        ~PipelinedCorrelatedExtSender();
+	class PipelinedCorrelatedExtSender : private CorrelatedExtensionSender {
+	public:
+		PipelinedCorrelatedExtSender(
+			util::BufferedFileReader<false>& network_in, util::BufferedFileWriter<false>& network_out,
+			block choice_delta, util::UserPipe<block>& results, std::size_t batch_size, std::size_t max_depth
+		);
+		~PipelinedCorrelatedExtSender();
 
-        /* WARNING: Do not call this concurrently from multiple threads. */
-        void submit_send();
+		/* WARNING: Do not call this concurrently from multiple threads. */
+		void submit_send();
 
-    private:
-        void start_daemon();
-        
-        util::BufferedFileReader<false>& net_in;
-        util::BufferedFileWriter<false>& net_out;
-        std::size_t num_choices;
-        std::size_t depth;
+	private:
+		void start_daemon();
 
-        std::size_t num_row_blocks;
-        std::size_t num_blocks;
-        std::unique_ptr<util::UserPipe<crypto::block>> pipeline;
+		util::BufferedFileReader<false>& net_in;
+		util::BufferedFileWriter<false>& net_out;
+		std::size_t num_choices;
+		std::size_t depth;
 
-        block delta;
+		std::size_t num_row_blocks;
+		std::size_t num_blocks;
+		std::unique_ptr<util::UserPipe<crypto::block>> pipeline;
 
-        util::UserPipe<block>& output;
-        std::thread daemon;
-    };
+		block delta;
 
-    class PipelinedCorrelatedExtChooser : private CorrelatedExtensionChooser {
-    public:
-        PipelinedCorrelatedExtChooser(util::BufferedFileReader<false>& network_in, util::BufferedFileWriter<false>& network_out, util::UserPipe<block>& results, std::size_t batch_size, std::size_t max_depth);
-        ~PipelinedCorrelatedExtChooser();
+		util::UserPipe<block>& output;
+		std::thread daemon;
+	};
 
-        void start_daemon();
+	class PipelinedCorrelatedExtChooser : private CorrelatedExtensionChooser {
+	public:
+		PipelinedCorrelatedExtChooser(
+			util::BufferedFileReader<false>& network_in, util::BufferedFileWriter<false>& network_out,
+			util::UserPipe<block>& results, std::size_t batch_size, std::size_t max_depth
+		);
+		~PipelinedCorrelatedExtChooser();
 
-        /* WARNING: Do not call this concurrently from multiple threads. */
-        void submit_choose(const block* choices);
+		void start_daemon();
 
-    private:
-        util::BufferedFileReader<false>& net_in;
-        util::BufferedFileWriter<false>& net_out;
-        std::size_t num_choices;
-        std::size_t depth;
+		/* WARNING: Do not call this concurrently from multiple threads. */
+		void submit_choose(const block* choices);
 
-        std::size_t num_row_blocks;
-        std::size_t num_blocks;
-        std::unique_ptr<util::UserPipe<crypto::block>> pipeline;
+	private:
+		util::BufferedFileReader<false>& net_in;
+		util::BufferedFileWriter<false>& net_out;
+		std::size_t num_choices;
+		std::size_t depth;
 
-        util::UserPipe<block>& output;
-        std::thread daemon;
-    };
+		std::size_t num_row_blocks;
+		std::size_t num_blocks;
+		std::unique_ptr<util::UserPipe<crypto::block>> pipeline;
+
+		util::UserPipe<block>& output;
+		std::thread daemon;
+	};
 }
 
 #endif

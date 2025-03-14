@@ -29,46 +29,52 @@
 using namespace mage::dsl;
 
 namespace mage::programs::real_cpir {
-    void create_real_cpir_circuit(const ProgramOptions& args) {
-        int num_sets = args.problem_size;
-        int set_size = args.problem_size;
-        int input_array_length = num_sets * set_size;
+	void create_real_cpir_circuit(const ProgramOptions& args) {
+		int num_sets = args.problem_size;
+		int set_size = args.problem_size;
+		int input_array_length = num_sets * set_size;
 
-        ClusterUtils utils;
-        utils.self_id = args.worker_index;
-        utils.num_proc = args.num_workers;
+		ClusterUtils utils;
+		utils.self_id = args.worker_index;
+		utils.num_proc = args.num_workers;
 
-        ShardedArray<LeveledPlaintextBatch<1>> inputs(input_array_length, args.worker_index, args.num_workers, Layout::Blocked);
-        inputs.for_each([=](std::size_t i, auto& input) {
-            input = LeveledPlaintextBatch<1>(static_cast<double>(i + 1));
-        });
+		ShardedArray<LeveledPlaintextBatch<1>> inputs(
+			input_array_length, args.worker_index, args.num_workers, Layout::Blocked
+		);
+		inputs.for_each([=](std::size_t i, auto& input) {
+			input = LeveledPlaintextBatch<1>(static_cast<double>(i + 1));
+		});
 
-        program_ptr->print_stats();
-        program_ptr->start_timer();
+		program_ptr->print_stats();
+		program_ptr->start_timer();
 
-        std::vector<LeveledPlaintextBatch<1>>& locals = inputs.get_locals();
+		std::vector<LeveledPlaintextBatch<1>>& locals = inputs.get_locals();
 
-        if ((locals.size() % set_size) != 0) {
-            std::cerr << "Each worker must handle a whole number of sets" << std::endl;
-            std::abort();
-        }
+		if ((locals.size() % set_size) != 0) {
+			std::cerr << "Each worker must handle a whole number of sets" << std::endl;
+			std::abort();
+		}
 
-        std::vector<LeveledBatch<1, true>> set_request(set_size);
-        for (int i = 0; i != set_size; i++) {
-            set_request[i].mark_input();
-        }
+		std::vector<LeveledBatch<1, true>> set_request(set_size);
+		for (int i = 0; i != set_size; i++) {
+			set_request[i].mark_input();
+		}
 
-        for (std::size_t i = 0; i != locals.size(); i += set_size) {
-            LeveledBatch<1, false> set_response = set_request[0].multiply_without_normalizing(locals[i]);
-            for (std::size_t j = 1; j != set_size; j++) {
-                set_response = set_response + set_request[j].multiply_without_normalizing(locals[i + j]);
-            }
-            set_response.renormalize().mark_output();
-        }
+		for (std::size_t i = 0; i != locals.size(); i += set_size) {
+			LeveledBatch<1, false> set_response = set_request[0].multiply_without_normalizing(locals[i]);
+			for (std::size_t j = 1; j != set_size; j++) {
+				set_response = set_response + set_request[j].multiply_without_normalizing(locals[i + j]);
+			}
+			set_response.renormalize().mark_output();
+		}
 
-        program_ptr->stop_timer();
-        program_ptr->print_stats();
-    }
+		program_ptr->stop_timer();
+		program_ptr->print_stats();
+	}
 
-    RegisterProgram real_cpir("real_cpir", "Perform computational PIR on an array of real numbers (problem_size = square root of the number of elements)", create_real_cpir_circuit);
+	RegisterProgram real_cpir(
+		"real_cpir",
+		"Perform computational PIR on an array of real numbers (problem_size = square root of the number of elements)",
+		create_real_cpir_circuit
+	);
 }

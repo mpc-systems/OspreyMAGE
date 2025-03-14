@@ -25,22 +25,23 @@
 #include <functional>
 #include <map>
 #include <string>
+
 #include "memprog/program.hpp"
 #include "util/config.hpp"
 #include "util/registry.hpp"
 
 namespace mage::programs {
-    struct ProgramOptions {
-        const util::ConfigValue* worker_config;
-        WorkerID num_workers;
-        WorkerID worker_index;
-        std::uint64_t problem_size;
-    };
+	struct ProgramOptions {
+		const util::ConfigValue* worker_config;
+		WorkerID num_workers;
+		WorkerID worker_index;
+		std::uint64_t problem_size;
+	};
 
-    using RegisteredProgram = util::CallableRegistryEntry<ProgramOptions>;
-    using RegisterProgram = util::Register<RegisteredProgram>;
+	using RegisteredProgram = util::CallableRegistryEntry<ProgramOptions>;
+	using RegisterProgram = util::Register<RegisteredProgram>;
 
-    extern memprog::DefaultProgram* program_ptr;
+	extern memprog::DefaultProgram* program_ptr;
 }
 
 #endif

@@ -29,50 +29,57 @@
 using namespace mage::dsl;
 
 namespace mage::programs::real_sum {
-    void create_real_sum_circuit(const ProgramOptions& args) {
-        int input_array_length = args.problem_size;
+	void create_real_sum_circuit(const ProgramOptions& args) {
+		int input_array_length = args.problem_size;
 		int round_num = args.worker_config->get("round_num")->as_int();
 
-        ClusterUtils utils;
-        utils.self_id = args.worker_index;
-        utils.num_proc = args.num_workers;
+		ClusterUtils utils;
+		utils.self_id = args.worker_index;
+		utils.num_proc = args.num_workers;
 
-        ShardedArray<LeveledBatch<2, true>> inputs(input_array_length, args.worker_index, args.num_workers, Layout::Blocked);
-        inputs.for_each([=](std::size_t i, auto& input) {
-            input.mark_input();
-        });
+		ShardedArray<LeveledBatch<2, true>> inputs(
+			input_array_length, args.worker_index, args.num_workers, Layout::Blocked
+		);
+		inputs.for_each([=](std::size_t i, auto& input) {
+			input.mark_input();
+		});
 
-        program_ptr->print_stats();
-        program_ptr->start_timer();
+		program_ptr->print_stats();
+		program_ptr->start_timer();
 
-        std::vector<LeveledBatch<2, true>>& locals = inputs.get_locals();
+		std::vector<LeveledBatch<2, true>>& locals = inputs.get_locals();
 
-        LeveledBatch<2, true> local_result;
-        if (locals.size() == 0) {
-            local_result = LeveledBatch<2, true>(0);
-        } else {
+		LeveledBatch<2, true> local_result;
+		if (locals.size() == 0) {
+			local_result = LeveledBatch<2, true>(0);
+		} else {
 			local_result = locals[0] + locals[0] - locals[0];
 
 			for (std::size_t i = 0; i != round_num; i++) {
 				for (std::size_t j = 0; j != locals.size(); j++) {
 					local_result = local_result + locals[j];
-            	}
+				}
 			}
 
 			local_result = local_result - locals[0];
-        }
+		}
 
-        std::optional<LeveledBatch<2, true>> global_result = utils.reduce_aggregates<LeveledBatch<2, true>>(0, local_result, [](LeveledBatch<2, true>& a, LeveledBatch<2, true>& b) -> LeveledBatch<2, true> {
-            return a + b;
-        });
+		std::optional<LeveledBatch<2, true>> global_result = utils.reduce_aggregates<LeveledBatch<2, true>>(
+			0, local_result,
+			[](LeveledBatch<2, true>& a, LeveledBatch<2, true>& b) -> LeveledBatch<2, true> {
+				return a + b;
+			}
+		);
 
-        program_ptr->stop_timer();
-        program_ptr->print_stats();
+		program_ptr->stop_timer();
+		program_ptr->print_stats();
 
-        if (args.worker_index == 0) {
-            global_result->mark_output();
-        }
-    }
+		if (args.worker_index == 0) {
+			global_result->mark_output();
+		}
+	}
 
-    RegisterProgram real_sum("real_sum", "Compute sum of array of real numbers (problem_size = number of elements)", create_real_sum_circuit);
+	RegisterProgram real_sum(
+		"real_sum", "Compute sum of array of real numbers (problem_size = number of elements)", create_real_sum_circuit
+	);
 }

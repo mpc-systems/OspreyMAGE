@@ -19,56 +19,57 @@
  * along with MAGE.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#include <cstdio>
-#include <cstddef>
-#include <cstdlib>
 #include <sys/mman.h>
+
+#include <cstddef>
+#include <cstdio>
+#include <cstdlib>
 
 #include "lib/allocator.hpp"
 
 namespace mage::platform {
-    void* allocate_resident_memory(std::size_t num_bytes, bool lazy) {
+	void* allocate_resident_memory(std::size_t num_bytes, bool lazy) {
 		if (osprey::lib::content_oblivious_enabeled()) {
 			return osprey::lib::content_oblivious_malloc(num_bytes);
 		}
 
-        int flags = MAP_PRIVATE | MAP_ANONYMOUS;
-        if (!lazy) {
-            flags |= (MAP_NORESERVE | MAP_POPULATE);
-        }
-        void* region = mmap(NULL, num_bytes, PROT_READ | PROT_WRITE, flags, -1, 0);
-        if (region == MAP_FAILED) {
-            std::perror("allocate_resident_memory -> mmap");
-            std::abort();
-        }
-        return region;
-    }
+		int flags = MAP_PRIVATE | MAP_ANONYMOUS;
+		if (!lazy) {
+			flags |= (MAP_NORESERVE | MAP_POPULATE);
+		}
+		void* region = mmap(NULL, num_bytes, PROT_READ | PROT_WRITE, flags, -1, 0);
+		if (region == MAP_FAILED) {
+			std::perror("allocate_resident_memory -> mmap");
+			std::abort();
+		}
+		return region;
+	}
 
-    void deallocate_resident_memory(void* memory, std::size_t num_bytes) {
+	void deallocate_resident_memory(void* memory, std::size_t num_bytes) {
 		if (osprey::lib::content_oblivious_enabeled()) {
 			osprey::lib::content_oblivious_free(memory);
 			return;
 		}
 
-        if (munmap(memory, num_bytes) != 0) {
-            std::perror("deallocate_resident_memory -> munmap");
-            std::abort();
-        }
-    }
+		if (munmap(memory, num_bytes) != 0) {
+			std::perror("deallocate_resident_memory -> munmap");
+			std::abort();
+		}
+	}
 
-    void* map_file(int fd, std::size_t length, bool mutate) {
-        void* region = mmap(NULL, length, PROT_READ | PROT_WRITE, mutate ? MAP_SHARED : MAP_PRIVATE, fd, 0);
-        if (region == MAP_FAILED) {
-            std::perror("map_file -> mmap");
-            std::abort();
-        }
-        return region;
-    }
+	void* map_file(int fd, std::size_t length, bool mutate) {
+		void* region = mmap(NULL, length, PROT_READ | PROT_WRITE, mutate ? MAP_SHARED : MAP_PRIVATE, fd, 0);
+		if (region == MAP_FAILED) {
+			std::perror("map_file -> mmap");
+			std::abort();
+		}
+		return region;
+	}
 
-    void unmap_file(void* memory, std::size_t length) {
-        if (munmap(memory, length) != 0) {
-            std::perror("unmap_file -> munmap");
-            std::abort();
-        }
-    }
+	void unmap_file(void* memory, std::size_t length) {
+		if (munmap(memory, length) != 0) {
+			std::perror("unmap_file -> munmap");
+			std::abort();
+		}
+	}
 }

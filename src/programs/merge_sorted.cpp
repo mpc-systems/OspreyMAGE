@@ -29,42 +29,45 @@
 using namespace mage::dsl;
 
 namespace mage::programs::merge_sorted {
-    template <BitWidth key_width = 32, BitWidth record_width = 128>
-    void create_merge_sorted_circuit(const ProgramOptions& args) {
-        int input_array_length = args.problem_size * 2;
+	template <BitWidth key_width = 32, BitWidth record_width = 128>
+	void create_merge_sorted_circuit(const ProgramOptions& args) {
+		int input_array_length = args.problem_size * 2;
 
-        ClusterUtils utils;
-        utils.self_id = args.worker_index;
-        utils.num_proc = args.num_workers;
+		ClusterUtils utils;
+		utils.self_id = args.worker_index;
+		utils.num_proc = args.num_workers;
 
-        ShardedArray<Record<key_width, record_width>> inputs(input_array_length, args.worker_index, args.num_workers, Layout::Cyclic);
-        inputs.for_each([=](std::size_t i, auto& input) {
-            input.data.mark_input(i < args.problem_size ? Party::Garbler : Party::Evaluator);
-        });
+		ShardedArray<Record<key_width, record_width>> inputs(
+			input_array_length, args.worker_index, args.num_workers, Layout::Cyclic
+		);
+		inputs.for_each([=](std::size_t i, auto& input) {
+			input.data.mark_input(i < args.problem_size ? Party::Garbler : Party::Evaluator);
+		});
 
-        program_ptr->print_stats();
-        program_ptr->start_timer();
+		program_ptr->print_stats();
+		program_ptr->start_timer();
 
-        /*
-         * For malicious MPC, we would want to check that the input is sorted
-         * as we would expect --- ascending for the first half, then
-         * descending, so that the concatenation is a bitonic sequence. The
-         * aspirin count circuit does this, but I'm skipping it here in order
-         * to isolate the cost of merging the two sorted lists. (It also isn't
-         * necessary for semi-honest MPC.)
-         */
+		/*
+		 * For malicious MPC, we would want to check that the input is sorted
+		 * as we would expect --- ascending for the first half, then
+		 * descending, so that the concatenation is a bitonic sequence. The
+		 * aspirin count circuit does this, but I'm skipping it here in order
+		 * to isolate the cost of merging the two sorted lists. (It also isn't
+		 * necessary for semi-honest MPC.)
+		 */
 
-        // Sort inputs and switch to blocked layout
-        parallel_bitonic_sorter(inputs);
+		// Sort inputs and switch to blocked layout
+		parallel_bitonic_sorter(inputs);
 
-        program_ptr->stop_timer();
-        program_ptr->print_stats();
+		program_ptr->stop_timer();
+		program_ptr->print_stats();
 
-        // Output sorted list
-        inputs.for_each([=](std::size_t i, auto& input) {
-            input.data.mark_output();
-        });
-    }
+		// Output sorted list
+		inputs.for_each([=](std::size_t i, auto& input) {
+			input.data.mark_output();
+		});
+	}
 
-    RegisterProgram merge_sorted("merge_sorted", "Merge Sorted Lists (problem_size = number of elements per party)", create_merge_sorted_circuit<>);
+	RegisterProgram
+		merge_sorted("merge_sorted", "Merge Sorted Lists (problem_size = number of elements per party)", create_merge_sorted_circuit<>);
 }

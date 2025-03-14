@@ -29,56 +29,58 @@
 using namespace mage::dsl;
 
 namespace mage::programs::real_statistics {
-    struct Stats {
-        LeveledBatch<2, true> sum;
-        LeveledBatch<1, true> sum_squares;
+	struct Stats {
+		LeveledBatch<2, true> sum;
+		LeveledBatch<1, true> sum_squares;
 
-        void buffer_send(WorkerID to) {
-            this->sum.buffer_send(to);
-            this->sum_squares.buffer_send(to);
-        }
+		void buffer_send(WorkerID to) {
+			this->sum.buffer_send(to);
+			this->sum_squares.buffer_send(to);
+		}
 
-        static void finish_send(WorkerID to) {
-            LeveledBatch<0, true>::finish_send(to);
-        }
+		static void finish_send(WorkerID to) {
+			LeveledBatch<0, true>::finish_send(to);
+		}
 
-        void post_receive(WorkerID from) {
-            this->sum.post_receive(from);
-            this->sum_squares.post_receive(from);
-        }
+		void post_receive(WorkerID from) {
+			this->sum.post_receive(from);
+			this->sum_squares.post_receive(from);
+		}
 
-        static void finish_receive(WorkerID from) {
-            LeveledBatch<0, true>::finish_receive(from);
-        }
-    };
+		static void finish_receive(WorkerID from) {
+			LeveledBatch<0, true>::finish_receive(from);
+		}
+	};
 
-    void create_real_statistics_circuit(const ProgramOptions& args) {
-        int input_array_length = args.problem_size;
+	void create_real_statistics_circuit(const ProgramOptions& args) {
+		int input_array_length = args.problem_size;
 		int round_num = args.worker_config->get("round_num")->as_int();
 
-        ClusterUtils utils;
-        utils.self_id = args.worker_index;
-        utils.num_proc = args.num_workers;
+		ClusterUtils utils;
+		utils.self_id = args.worker_index;
+		utils.num_proc = args.num_workers;
 
-        ShardedArray<LeveledBatch<2, true>> inputs(input_array_length, args.worker_index, args.num_workers, Layout::Blocked);
-        inputs.for_each([=](std::size_t i, auto& input) {
-            input.mark_input();
-        });
+		ShardedArray<LeveledBatch<2, true>> inputs(
+			input_array_length, args.worker_index, args.num_workers, Layout::Blocked
+		);
+		inputs.for_each([=](std::size_t i, auto& input) {
+			input.mark_input();
+		});
 
-        program_ptr->print_stats();
-        program_ptr->start_timer();
+		program_ptr->print_stats();
+		program_ptr->start_timer();
 
-        std::vector<LeveledBatch<2, true>>& locals = inputs.get_locals();
+		std::vector<LeveledBatch<2, true>>& locals = inputs.get_locals();
 		std::vector<LeveledBatch<2, false>> locals_squared_wo_norm;
 		locals_squared_wo_norm.resize(locals.size());
 
-        Stats local;
-        if (locals.size() == 0) {
-            local.sum = LeveledBatch<2, true>(0);
-            local.sum_squares = LeveledBatch<1, true>(0);
-        } else {
-            LeveledBatch<2, false> temp = locals[0].multiply_without_normalizing(locals[0]);
-            local.sum = locals[0] + locals[0] - locals[0];
+		Stats local;
+		if (locals.size() == 0) {
+			local.sum = LeveledBatch<2, true>(0);
+			local.sum_squares = LeveledBatch<1, true>(0);
+		} else {
+			LeveledBatch<2, false> temp = locals[0].multiply_without_normalizing(locals[0]);
+			local.sum = locals[0] + locals[0] - locals[0];
 			for (std::size_t i = 0; i != round_num; i++) {
 				for (std::size_t j = 0; j != locals.size(); j++) {
 					if (i == 0) {
@@ -86,36 +88,41 @@ namespace mage::programs::real_statistics {
 						locals_squared_wo_norm[j] = locals[j].multiply_without_normalizing(locals[j]);
 					}
 					temp = temp + locals_squared_wo_norm[j];
-            	    local.sum = local.sum + locals[j];
-            	}
+					local.sum = local.sum + locals[j];
+				}
 			}
 			temp = temp - locals[0].multiply_without_normalizing(locals[0]);
 			local.sum = local.sum - locals[0];
-            local.sum_squares = temp.renormalize();
-        }
+			local.sum_squares = temp.renormalize();
+		}
 
-        std::optional<Stats> global_stats = utils.reduce_aggregates<Stats>(0, local, [](Stats& a, Stats& b) -> Stats {
-            Stats result;
-            result.sum = a.sum + b.sum;
-            result.sum_squares = a.sum_squares + b.sum_squares;
-            return result;
-        });
+		std::optional<Stats> global_stats = utils.reduce_aggregates<Stats>(0, local, [](Stats& a, Stats& b) -> Stats {
+			Stats result;
+			result.sum = a.sum + b.sum;
+			result.sum_squares = a.sum_squares + b.sum_squares;
+			return result;
+		});
 
-        if (args.worker_index == 0) {
-            LeveledBatch<1, true> mean = global_stats->sum * LeveledPlaintextBatch<2>(1 / static_cast<double>(input_array_length));
-            LeveledBatch<0, true> mean_squares = global_stats->sum_squares * LeveledPlaintextBatch<1>(1 / static_cast<double>(input_array_length));
-            LeveledBatch<0, true> variance = mean_squares - (mean * mean);
+		if (args.worker_index == 0) {
+			LeveledBatch<1, true> mean =
+				global_stats->sum * LeveledPlaintextBatch<2>(1 / static_cast<double>(input_array_length));
+			LeveledBatch<0, true> mean_squares =
+				global_stats->sum_squares * LeveledPlaintextBatch<1>(1 / static_cast<double>(input_array_length));
+			LeveledBatch<0, true> variance = mean_squares - (mean * mean);
 
-            program_ptr->stop_timer();
-            program_ptr->print_stats();
+			program_ptr->stop_timer();
+			program_ptr->print_stats();
 
-            mean.mark_output();
-            variance.mark_output();
-        } else {
-            program_ptr->stop_timer();
-            program_ptr->print_stats();
-        }
-    }
+			mean.mark_output();
+			variance.mark_output();
+		} else {
+			program_ptr->stop_timer();
+			program_ptr->print_stats();
+		}
+	}
 
-    RegisterProgram real_statistics("real_statistics", "Compute mean and variance of real numbers (problem_size = number of elements)", create_real_statistics_circuit);
+	RegisterProgram real_statistics(
+		"real_statistics", "Compute mean and variance of real numbers (problem_size = number of elements)",
+		create_real_statistics_circuit
+	);
 }

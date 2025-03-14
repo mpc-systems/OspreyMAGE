@@ -29,31 +29,34 @@
 using namespace mage::dsl;
 
 namespace mage::programs::merge_sorted {
-    template <BitWidth key_width = 32, BitWidth record_width = 128>
-    void create_full_sort_circuit(const ProgramOptions& args) {
-        int input_array_length = args.problem_size * 2;
+	template <BitWidth key_width = 32, BitWidth record_width = 128>
+	void create_full_sort_circuit(const ProgramOptions& args) {
+		int input_array_length = args.problem_size * 2;
 
-        ClusterUtils utils;
-        utils.self_id = args.worker_index;
-        utils.num_proc = args.num_workers;
+		ClusterUtils utils;
+		utils.self_id = args.worker_index;
+		utils.num_proc = args.num_workers;
 
-        ShardedArray<Record<key_width, record_width>> list(input_array_length, args.worker_index, args.num_workers, Layout::Cyclic);
-        list.for_each([=](std::size_t i, auto& elem) {
-            elem.data.mark_input(i < args.problem_size ? Party::Garbler : Party::Evaluator);
-        });
+		ShardedArray<Record<key_width, record_width>> list(
+			input_array_length, args.worker_index, args.num_workers, Layout::Cyclic
+		);
+		list.for_each([=](std::size_t i, auto& elem) {
+			elem.data.mark_input(i < args.problem_size ? Party::Garbler : Party::Evaluator);
+		});
 
-        program_ptr->print_stats();
-        program_ptr->start_timer();
+		program_ptr->print_stats();
+		program_ptr->start_timer();
 
-        parallel_sorter(list);
+		parallel_sorter(list);
 
-        program_ptr->stop_timer();
-        program_ptr->print_stats();
+		program_ptr->stop_timer();
+		program_ptr->print_stats();
 
-        list.for_each([=](std::size_t i, auto& elem) {
-            elem.data.mark_output();
-        });
-    }
+		list.for_each([=](std::size_t i, auto& elem) {
+			elem.data.mark_output();
+		});
+	}
 
-    RegisterProgram full_sort("full_sort", "Bitonic Sort (problem_size = number of elements per party)", create_full_sort_circuit<>);
+	RegisterProgram
+		full_sort("full_sort", "Bitonic Sort (problem_size = number of elements per party)", create_full_sort_circuit<>);
 }

@@ -27,23 +27,23 @@
 #include <cstdint>
 
 namespace mage::platform {
-    /**
-     * @brief Describes the size of the terminal window.
-     */
-    struct TerminalSize {
-        std::uint32_t num_rows;
-        std::uint32_t num_cols;
-    };
+	/**
+	 * @brief Describes the size of the terminal window.
+	 */
+	struct TerminalSize {
+		std::uint32_t num_rows;
+		std::uint32_t num_cols;
+	};
 
-    /**
-     * @brief Populates @p tz with the terminal window size.
-     *
-     * If the terminal size could not be obtained (e.g., because the system
-     * does not support it, because standard output is not connected to a
-     * terminal window, or the operation is unsupported) then @p tz is
-     * populated with zero rows and zero columns.
-     *
-     * @param[out] tz The structure to populate with the terminal window size.
-     */
-    void get_terminal_size(TerminalSize& ts);
+	/**
+	 * @brief Populates @p tz with the terminal window size.
+	 *
+	 * If the terminal size could not be obtained (e.g., because the system
+	 * does not support it, because standard output is not connected to a
+	 * terminal window, or the operation is unsupported) then @p tz is
+	 * populated with zero rows and zero columns.
+	 *
+	 * @param[out] tz The structure to populate with the terminal window size.
+	 */
+	void get_terminal_size(TerminalSize& ts);
 }

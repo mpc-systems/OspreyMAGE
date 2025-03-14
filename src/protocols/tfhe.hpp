@@ -24,10 +24,11 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <fstream>
+#include <iostream>
 #include <memory>
 #include <string>
+
 #include "engine/cluster.hpp"
 #include "platform/network.hpp"
 #include "protocols/tfhe_scheme.hpp"
@@ -35,88 +36,90 @@
 #include "util/userpipe.hpp"
 
 namespace mage::protocols::tfhe {
-    class TFHEEngine {
-    public:
-        using Wire = TFHEScheme::Wire;
+	class TFHEEngine {
+	public:
+		using Wire = TFHEScheme::Wire;
 
-        TFHEEngine(const char* garbler_input_file, const char* evaluator_input_file, const char* output_file)
-            : garbler_input_reader(garbler_input_file, std::ios::binary), evaluator_input_reader(evaluator_input_file, std::ios::binary), output_writer(output_file, std::ios::binary) {
-            {
-                std::ifstream params_file("params", std::ios::binary);
-                if (!params_file.is_open()) {
-                    std::cerr << "Could not open params" << std::endl;
-                    std::abort();
-                }
-                this->tfhe.set_params(params_file);
-            }
-            {
-                std::ifstream cloud_key_file("cloud.key", std::ios::binary);
-                if (!cloud_key_file.is_open()) {
-                    std::cerr << "Could not open cloud.key" << std::endl;
-                    std::abort();
-                }
-                this->tfhe.set_cloud_key(cloud_key_file);
-            }
-        }
+		TFHEEngine(const char* garbler_input_file, const char* evaluator_input_file, const char* output_file)
+			: garbler_input_reader(garbler_input_file, std::ios::binary),
+			  evaluator_input_reader(evaluator_input_file, std::ios::binary),
+			  output_writer(output_file, std::ios::binary) {
+			{
+				std::ifstream params_file("params", std::ios::binary);
+				if (!params_file.is_open()) {
+					std::cerr << "Could not open params" << std::endl;
+					std::abort();
+				}
+				this->tfhe.set_params(params_file);
+			}
+			{
+				std::ifstream cloud_key_file("cloud.key", std::ios::binary);
+				if (!cloud_key_file.is_open()) {
+					std::cerr << "Could not open cloud.key" << std::endl;
+					std::abort();
+				}
+				this->tfhe.set_cloud_key(cloud_key_file);
+			}
+		}
 
-        void print_stats() {
-        }
+		void print_stats() {
+		}
 
-        void input(Wire* data, unsigned int length, bool garbler) {
-            std::ifstream* reader_ptr = garbler ? &this->garbler_input_reader : &this->evaluator_input_reader;
-            reader_ptr->read(reinterpret_cast<char*>(data), length * sizeof(Wire));
-            if (reader_ptr->eof()) {
-                std::cerr << "TFHE::input -> std::ifstream::read: end of file" << std::endl;
-                std::abort();
-            } else if (reader_ptr->fail() || reader_ptr->bad()) {
-                std::cerr << "TFHE::input -> std::ifstream::read: failure" << std::endl;
-                std::abort();
-            }
-        }
+		void input(Wire* data, unsigned int length, bool garbler) {
+			std::ifstream* reader_ptr = garbler ? &this->garbler_input_reader : &this->evaluator_input_reader;
+			reader_ptr->read(reinterpret_cast<char*>(data), length * sizeof(Wire));
+			if (reader_ptr->eof()) {
+				std::cerr << "TFHE::input -> std::ifstream::read: end of file" << std::endl;
+				std::abort();
+			} else if (reader_ptr->fail() || reader_ptr->bad()) {
+				std::cerr << "TFHE::input -> std::ifstream::read: failure" << std::endl;
+				std::abort();
+			}
+		}
 
-        void output(const Wire* data, unsigned int length) {
-            this->output_writer.write(reinterpret_cast<const char*>(data), length * sizeof(Wire));
-            if (this->output_writer.fail() || this->output_writer.bad()) {
-                std::cerr << "TFHE::output -> std::ofstream::write: failure" << std::endl;
-                std::abort();
-            }
-        }
+		void output(const Wire* data, unsigned int length) {
+			this->output_writer.write(reinterpret_cast<const char*>(data), length * sizeof(Wire));
+			if (this->output_writer.fail() || this->output_writer.bad()) {
+				std::cerr << "TFHE::output -> std::ofstream::write: failure" << std::endl;
+				std::abort();
+			}
+		}
 
-        void op_and(Wire& output, const Wire& input1, const Wire& input2) {
-            this->tfhe.op_and(output, input1, input2);
-        }
+		void op_and(Wire& output, const Wire& input1, const Wire& input2) {
+			this->tfhe.op_and(output, input1, input2);
+		}
 
-        void op_xor(Wire& output, const Wire& input1, const Wire& input2) {
-            this->tfhe.op_xor(output, input1, input2);
-        }
+		void op_xor(Wire& output, const Wire& input1, const Wire& input2) {
+			this->tfhe.op_xor(output, input1, input2);
+		}
 
-        void op_not(Wire& output, const Wire& input) {
-            this->tfhe.op_not(output, input);
-        }
+		void op_not(Wire& output, const Wire& input) {
+			this->tfhe.op_not(output, input);
+		}
 
-        void op_xnor(Wire& output, const Wire& input1, const Wire& input2) {
-            this->tfhe.op_xnor(output, input1, input2);
-        }
+		void op_xnor(Wire& output, const Wire& input1, const Wire& input2) {
+			this->tfhe.op_xnor(output, input1, input2);
+		}
 
-        void op_copy(Wire& output, const Wire& input) {
-            this->tfhe.op_copy(output, input);
-        }
+		void op_copy(Wire& output, const Wire& input) {
+			this->tfhe.op_copy(output, input);
+		}
 
-        void one(Wire& output) {
-            this->tfhe.one(output);
-        }
+		void one(Wire& output) {
+			this->tfhe.one(output);
+		}
 
-        void zero(Wire& output) {
-            this->tfhe.zero(output);
-        }
+		void zero(Wire& output) {
+			this->tfhe.zero(output);
+		}
 
-    private:
-        TFHEScheme tfhe;
+	private:
+		TFHEScheme tfhe;
 
-        std::ifstream garbler_input_reader;
-        std::ifstream evaluator_input_reader;
-        std::ofstream output_writer;
-    };
+		std::ifstream garbler_input_reader;
+		std::ifstream evaluator_input_reader;
+		std::ofstream output_writer;
+	};
 }
 
 #endif

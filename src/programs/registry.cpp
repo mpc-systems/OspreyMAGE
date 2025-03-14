@@ -19,9 +19,10 @@
  * along with MAGE.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#include "memprog/program.hpp"
 #include "programs/registry.hpp"
 
+#include "memprog/program.hpp"
+
 namespace mage::programs {
-    memprog::DefaultProgram* program_ptr = nullptr;
+	memprog::DefaultProgram* program_ptr = nullptr;
 }

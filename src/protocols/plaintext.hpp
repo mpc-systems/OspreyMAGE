@@ -24,68 +24,72 @@
 
 #include <iostream>
 #include <string>
+
 #include "util/binaryfile.hpp"
 
 namespace mage::protocols::plaintext {
-    class PlaintextEvaluationEngine {
-    public:
-        using Wire = unsigned __int128;
+	class PlaintextEvaluationEngine {
+	public:
+		using Wire = unsigned __int128;
 
-        PlaintextEvaluationEngine(std::string garbler_input_file, std::string evaluator_input_file, std::string output_file)
-            : garbler_input_reader(garbler_input_file.c_str()), evaluator_input_reader(evaluator_input_file.c_str()), output_writer(output_file.c_str()) {
-        }
+		PlaintextEvaluationEngine(
+			std::string garbler_input_file, std::string evaluator_input_file, std::string output_file
+		)
+			: garbler_input_reader(garbler_input_file.c_str()), evaluator_input_reader(evaluator_input_file.c_str()),
+			  output_writer(output_file.c_str()) {
+		}
 
-        void print_stats() {
-        }
+		void print_stats() {
+		}
 
-        void input(Wire* data, unsigned int length, bool garbler) {
-            util::BinaryFileReader& input_reader = garbler ? this->garbler_input_reader : this->evaluator_input_reader;
-            for (unsigned int i = 0; i != length; i++) {
-                std::uint8_t bit = input_reader.read1();
-                data[i] = bit;
-            }
-        }
+		void input(Wire* data, unsigned int length, bool garbler) {
+			util::BinaryFileReader& input_reader = garbler ? this->garbler_input_reader : this->evaluator_input_reader;
+			for (unsigned int i = 0; i != length; i++) {
+				std::uint8_t bit = input_reader.read1();
+				data[i] = bit;
+			}
+		}
 
-        void output(const Wire* data, unsigned int length) {
-            for (unsigned int i = 0; i != length; i++) {
-                std::uint8_t bit = static_cast<std::uint8_t>(data[i]) & 0x1;
-                this->output_writer.write1(bit);
-            }
-        }
+		void output(const Wire* data, unsigned int length) {
+			for (unsigned int i = 0; i != length; i++) {
+				std::uint8_t bit = static_cast<std::uint8_t>(data[i]) & 0x1;
+				this->output_writer.write1(bit);
+			}
+		}
 
-        void op_and(Wire& output, const Wire& input1, const Wire& input2) {
-            output = input1 & input2;
-        }
+		void op_and(Wire& output, const Wire& input1, const Wire& input2) {
+			output = input1 & input2;
+		}
 
-        void op_xor(Wire& output, const Wire& input1, const Wire& input2) {
-            output = input1 ^ input2;
-        }
+		void op_xor(Wire& output, const Wire& input1, const Wire& input2) {
+			output = input1 ^ input2;
+		}
 
-        void op_not(Wire& output, const Wire& input) {
-            output = !input;
-        }
+		void op_not(Wire& output, const Wire& input) {
+			output = !input;
+		}
 
-        void op_xnor(Wire& output, const Wire& input1, const Wire& input2) {
-            output = !(input1 ^ input2);
-        }
+		void op_xnor(Wire& output, const Wire& input1, const Wire& input2) {
+			output = !(input1 ^ input2);
+		}
 
-        void op_copy(Wire& output, const Wire& input) {
-            output = input;
-        }
+		void op_copy(Wire& output, const Wire& input) {
+			output = input;
+		}
 
-        void one(Wire& output) const {
-            output = 1;
-        }
+		void one(Wire& output) const {
+			output = 1;
+		}
 
-        void zero(Wire& output) const {
-            output = 0;
-        }
+		void zero(Wire& output) const {
+			output = 0;
+		}
 
-    private:
-        util::BinaryFileReader garbler_input_reader;
-        util::BinaryFileReader evaluator_input_reader;
-        util::BinaryFileWriter output_writer;
-    };
+	private:
+		util::BinaryFileReader garbler_input_reader;
+		util::BinaryFileReader evaluator_input_reader;
+		util::BinaryFileWriter output_writer;
+	};
 }
 
 #endif

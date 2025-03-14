@@ -19,35 +19,39 @@
  * along with MAGE.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#include <chrono>
-#include "engine/andxor.hpp"
-#include "protocols/registry.hpp"
 #include "protocols/tfhe.hpp"
 
+#include <chrono>
+
+#include "engine/andxor.hpp"
+#include "protocols/registry.hpp"
+
 namespace mage::protocols::tfhe {
-    void run_tfhe(const EngineOptions& args) {
-        std::string file_base = args.problem_name + "_" + std::to_string(args.self_id);
-        std::string prog_file = file_base + ".memprog";
-        std::string output_file = file_base + ".output";
-        std::string evaluator_input_file = file_base + "_evaluator.input";
-        std::string garbler_input_file = file_base + "_garbler.input";
+	void run_tfhe(const EngineOptions& args) {
+		std::string file_base = args.problem_name + "_" + std::to_string(args.self_id);
+		std::string prog_file = file_base + ".memprog";
+		std::string output_file = file_base + ".output";
+		std::string evaluator_input_file = file_base + "_evaluator.input";
+		std::string garbler_input_file = file_base + "_garbler.input";
 
-        std::chrono::time_point<std::chrono::steady_clock> start;
-        std::chrono::time_point<std::chrono::steady_clock> end;
+		std::chrono::time_point<std::chrono::steady_clock> start;
+		std::chrono::time_point<std::chrono::steady_clock> end;
 
-        util::Configuration& c = *args.config;
-        TFHEEngine p(garbler_input_file.c_str(), evaluator_input_file.c_str(), output_file.c_str());
-        start = std::chrono::steady_clock::now();
-        engine::ANDXOREngine executor(args.cluster, c["parties"][args.party_id]["workers"][args.self_id], p, prog_file.c_str());
-        executor.execute_program();
-        end = std::chrono::steady_clock::now();
-        std::chrono::milliseconds ms = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
-        std::cerr << ms.count() << " ms" << std::endl;
-    }
+		util::Configuration& c = *args.config;
+		TFHEEngine p(garbler_input_file.c_str(), evaluator_input_file.c_str(), output_file.c_str());
+		start = std::chrono::steady_clock::now();
+		engine::ANDXOREngine executor(
+			args.cluster, c["parties"][args.party_id]["workers"][args.self_id], p, prog_file.c_str()
+		);
+		executor.execute_program();
+		end = std::chrono::steady_clock::now();
+		std::chrono::milliseconds ms = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+		std::cerr << ms.count() << " ms" << std::endl;
+	}
 
-    memprog::AllocationSize tfhe_physical_size(std::uint64_t logical_width, memprog::PlaceableType type) {
-        return logical_width;
-    }
+	memprog::AllocationSize tfhe_physical_size(std::uint64_t logical_width, memprog::PlaceableType type) {
+		return logical_width;
+	}
 
-    RegisterProtocol tfhe("tfhe", "Fast Fully Homomorphic Encryption over the Torus", run_tfhe, "identity_plugin");
+	RegisterProtocol tfhe("tfhe", "Fast Fully Homomorphic Encryption over the Torus", run_tfhe, "identity_plugin");
 }

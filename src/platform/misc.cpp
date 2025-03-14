@@ -20,19 +20,21 @@
  */
 
 #include "platform/misc.hpp"
-#include <cstdint>
+
 #include <sys/ioctl.h>
 #include <unistd.h>
 
+#include <cstdint>
+
 namespace mage::platform {
-    void get_terminal_size(TerminalSize& ts) {
-        struct winsize ws;
-        if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0) {
-            ts.num_rows = ws.ws_row;
-            ts.num_cols = ws.ws_col;
-        } else {
-            ts.num_rows = 0;
-            ts.num_cols = 0;
-        }
-    }
+	void get_terminal_size(TerminalSize& ts) {
+		struct winsize ws;
+		if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0) {
+			ts.num_rows = ws.ws_row;
+			ts.num_cols = ws.ws_col;
+		} else {
+			ts.num_rows = 0;
+			ts.num_cols = 0;
+		}
+	}
 }
