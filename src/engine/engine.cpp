@@ -38,6 +38,8 @@
 #include "platform/filesystem.hpp"
 #include "util/stats.hpp"
 
+#include "lib/allocator.hpp"
+
 namespace mage::engine {
 	void Engine::init(
 		const std::string& storage_file, PageSize page_size_in_bytes, std::uint64_t num_pages, std::uint64_t swap_pages,
@@ -54,7 +56,12 @@ namespace mage::engine {
 
 		this->memory_size = num_pages * page_size_in_bytes;
 		auto mem_start = std::chrono::steady_clock::now();
-		this->memory = platform::allocate_resident_memory<std::uint8_t>(this->memory_size);
+		if (osprey::lib::content_oblivious_enabeled()) {
+			this->memory = reinterpret_cast<std::uint8_t*>(osprey::lib::content_oblivious_malloc(this->memory_size));
+		} else {
+			this->memory = platform::allocate_resident_memory<std::uint8_t>(this->memory_size);
+		}
+
 		auto mem_end = std::chrono::steady_clock::now();
 		std::uint64_t required_size = swap_pages * page_size_in_bytes;
 		if (storage_file.rfind("/dev/", 0) != std::string::npos) {
@@ -97,7 +104,11 @@ namespace mage::engine {
 			std::abort();
 		}
 		if (this->memory_size != 0) {
-			platform::deallocate_resident_memory(this->memory, this->memory_size);
+			if (osprey::lib::content_oblivious_enabeled()) {
+				osprey::lib::content_oblivious_free(reinterpret_cast<void*>(this->memory));
+			} else {
+				platform::deallocate_resident_memory(this->memory, this->memory_size);
+			}
 		}
 		if (this->swapfd != -1) {
 			platform::close_file(this->swapfd);
