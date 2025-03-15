@@ -41,6 +41,8 @@
 #include "util/misc.hpp"
 #include "util/stats.hpp"
 
+#include "util/address.hpp"
+
 namespace mage::engine {
 	/**
 	 * @brief ANDXOREngine is an engine for protocols that support binary AND
@@ -264,6 +266,10 @@ namespace mage::engine {
 			typename ProtEngine::Wire* input1 = &this->wires[phys.two_args.input1];
 			typename ProtEngine::Wire* input2 = &this->wires[phys.two_args.input2];
 			BitWidth width = phys.two_args.width;
+
+			OSPREY_TOUCH_RANGE(reinterpret_cast<std::uintptr_t>(input1), sizeof(typename ProtEngine::Wire) * width, true, false, );
+			OSPREY_TOUCH_RANGE(reinterpret_cast<std::uintptr_t>(input2), sizeof(typename ProtEngine::Wire) * width, true, false, );
+			OSPREY_TOUCH_RANGE(reinterpret_cast<std::uintptr_t>(output), sizeof(typename ProtEngine::Wire), true, true, );
 
 			typename ProtEngine::Wire result;
 
