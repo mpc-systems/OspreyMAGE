@@ -37,11 +37,10 @@
 #include "engine/engine.hpp"
 #include "opcode.hpp"
 #include "programfile.hpp"
+#include "util/address.hpp"
 #include "util/config.hpp"
 #include "util/misc.hpp"
 #include "util/stats.hpp"
-
-#include "util/address.hpp"
 
 namespace mage::engine {
 	/**
@@ -108,6 +107,10 @@ namespace mage::engine {
 			BitWidth width = phys.constant.width;
 			std::uint64_t constant = phys.constant.constant;
 
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(output), width * sizeof(typename ProtEngine::Wire), true, true,
+			);
+
 			for (BitWidth i = 0; i != width; i++) {
 				if ((constant & 0x1) == 0) {
 					this->protocol.zero(output[i]);
@@ -123,6 +126,13 @@ namespace mage::engine {
 			typename ProtEngine::Wire* input = &this->wires[phys.one_arg.input1];
 			BitWidth width = phys.one_arg.width;
 
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(input), width * sizeof(typename ProtEngine::Wire), false, true,
+			);
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(output), width * sizeof(typename ProtEngine::Wire), true, true,
+			);
+
 			std::copy(input, input + width, output);
 		}
 
@@ -132,6 +142,16 @@ namespace mage::engine {
 			typename ProtEngine::Wire* input1 = &this->wires[phys.two_args.input1];
 			typename ProtEngine::Wire* input2 = &this->wires[phys.two_args.input2];
 			BitWidth width = phys.two_args.width;
+
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(input1), width * sizeof(typename ProtEngine::Wire), false, true,
+			);
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(input2), width * sizeof(typename ProtEngine::Wire), false, true,
+			);
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(output), width * sizeof(typename ProtEngine::Wire), true, true,
+			);
 
 			typename ProtEngine::Wire temp1;
 			typename ProtEngine::Wire temp2;
@@ -162,6 +182,13 @@ namespace mage::engine {
 			typename ProtEngine::Wire* input = &this->wires[phys.one_arg.input1];
 			BitWidth width = phys.one_arg.width;
 
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(input), width * sizeof(typename ProtEngine::Wire), false, true,
+			);
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(output), width * sizeof(typename ProtEngine::Wire), true, true,
+			);
+
 			typename ProtEngine::Wire carry;
 			this->protocol.op_not(output[0], input[0]);
 			this->protocol.op_copy(carry, input[0]);
@@ -181,6 +208,16 @@ namespace mage::engine {
 			typename ProtEngine::Wire* input1 = &this->wires[phys.two_args.input1];
 			typename ProtEngine::Wire* input2 = &this->wires[phys.two_args.input2];
 			BitWidth width = phys.two_args.width;
+
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(input1), width * sizeof(typename ProtEngine::Wire), false, true,
+			);
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(input2), width * sizeof(typename ProtEngine::Wire), false, true,
+			);
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(output), width * sizeof(typename ProtEngine::Wire), true, true,
+			);
 
 			typename ProtEngine::Wire temp1;
 			typename ProtEngine::Wire temp2;
@@ -207,6 +244,13 @@ namespace mage::engine {
 			typename ProtEngine::Wire* input = &this->wires[phys.one_arg.input1];
 			BitWidth width = phys.one_arg.width;
 
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(input), width * sizeof(typename ProtEngine::Wire), false, true,
+			);
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(output), width * sizeof(typename ProtEngine::Wire), true, true,
+			);
+
 			typename ProtEngine::Wire borrow;
 			this->protocol.op_not(borrow, input[0]);
 			this->protocol.op_copy(output[0], borrow);
@@ -227,6 +271,18 @@ namespace mage::engine {
 			typename ProtEngine::Wire* input2 = &this->wires[phys.two_args.input2];
 			BitWidth operand_width = phys.two_args.width;
 			BitWidth product_width = operand_width << 1;
+
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(input1), operand_width * sizeof(typename ProtEngine::Wire), false,
+				true,
+			);
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(input2), operand_width * sizeof(typename ProtEngine::Wire), false,
+				true,
+			);
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(output), operand_width * sizeof(typename ProtEngine::Wire), true, true,
+			);
 
 			if (operand_width == 0) {
 				return;
@@ -267,9 +323,15 @@ namespace mage::engine {
 			typename ProtEngine::Wire* input2 = &this->wires[phys.two_args.input2];
 			BitWidth width = phys.two_args.width;
 
-			OSPREY_TOUCH_RANGE(reinterpret_cast<std::uintptr_t>(input1), sizeof(typename ProtEngine::Wire) * width, true, false, );
-			OSPREY_TOUCH_RANGE(reinterpret_cast<std::uintptr_t>(input2), sizeof(typename ProtEngine::Wire) * width, true, false, );
-			OSPREY_TOUCH_RANGE(reinterpret_cast<std::uintptr_t>(output), sizeof(typename ProtEngine::Wire), true, true, );
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(input1), sizeof(typename ProtEngine::Wire) * width, true, false,
+			);
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(input2), sizeof(typename ProtEngine::Wire) * width, true, false,
+			);
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(output), sizeof(typename ProtEngine::Wire), true, true,
+			);
 
 			typename ProtEngine::Wire result;
 
@@ -295,6 +357,16 @@ namespace mage::engine {
 			typename ProtEngine::Wire* input2 = &this->wires[phys.two_args.input2];
 			BitWidth width = phys.two_args.width;
 
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(input1), width * sizeof(typename ProtEngine::Wire), false, true,
+			);
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(input2), width * sizeof(typename ProtEngine::Wire), false, true,
+			);
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(output), width * sizeof(typename ProtEngine::Wire), true, true,
+			);
+
 			typename ProtEngine::Wire result;
 			this->protocol.op_xnor(result, input1[0], input2[0]);
 
@@ -310,6 +382,13 @@ namespace mage::engine {
 			typename ProtEngine::Wire* output = &this->wires[phys.one_arg.output];
 			typename ProtEngine::Wire* input = &this->wires[phys.one_arg.input1];
 			BitWidth width = phys.one_arg.width;
+
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(input), width * sizeof(typename ProtEngine::Wire), false, true,
+			);
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(output), width * sizeof(typename ProtEngine::Wire), true, true,
+			);
 
 			typename ProtEngine::Wire result;
 			this->protocol.op_copy(result, input[0]);
@@ -327,6 +406,13 @@ namespace mage::engine {
 			typename ProtEngine::Wire* input = &this->wires[phys.one_arg.input1];
 			BitWidth width = phys.one_arg.width;
 
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(input), width * sizeof(typename ProtEngine::Wire), false, true,
+			);
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(output), width * sizeof(typename ProtEngine::Wire), true, true,
+			);
+
 			typename ProtEngine::Wire result;
 			this->protocol.op_copy(result, input[0]);
 
@@ -343,6 +429,13 @@ namespace mage::engine {
 			typename ProtEngine::Wire* input = &this->wires[phys.one_arg.input1];
 			BitWidth width = phys.one_arg.width;
 
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(input), width * sizeof(typename ProtEngine::Wire), false, true,
+			);
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(output), width * sizeof(typename ProtEngine::Wire), true, true,
+			);
+
 			for (BitWidth i = 0; i != width; i++) {
 				this->protocol.op_not(output[i], input[i]);
 			}
@@ -354,6 +447,16 @@ namespace mage::engine {
 			typename ProtEngine::Wire* input2 = &this->wires[phys.two_args.input2];
 			BitWidth width = phys.two_args.width;
 
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(input1), width * sizeof(typename ProtEngine::Wire), false, true,
+			);
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(input2), width * sizeof(typename ProtEngine::Wire), false, true,
+			);
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(output), width * sizeof(typename ProtEngine::Wire), true, true,
+			);
+
 			for (BitWidth i = 0; i != width; i++) {
 				this->protocol.op_and(output[i], input1[i], input2[i]);
 			}
@@ -364,6 +467,16 @@ namespace mage::engine {
 			typename ProtEngine::Wire* input1 = &this->wires[phys.two_args.input1];
 			typename ProtEngine::Wire* input2 = &this->wires[phys.two_args.input2];
 			BitWidth width = phys.two_args.width;
+
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(input1), width * sizeof(typename ProtEngine::Wire), false, true,
+			);
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(input2), width * sizeof(typename ProtEngine::Wire), false, true,
+			);
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(output), width * sizeof(typename ProtEngine::Wire), true, true,
+			);
 
 			typename ProtEngine::Wire temp1;
 			typename ProtEngine::Wire temp2;
@@ -380,6 +493,16 @@ namespace mage::engine {
 			typename ProtEngine::Wire* input2 = &this->wires[phys.two_args.input2];
 			BitWidth width = phys.two_args.width;
 
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(input1), width * sizeof(typename ProtEngine::Wire), false, true,
+			);
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(input2), width * sizeof(typename ProtEngine::Wire), false, true,
+			);
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(output), width * sizeof(typename ProtEngine::Wire), true, true,
+			);
+
 			for (BitWidth i = 0; i != width; i++) {
 				this->protocol.op_xor(output[i], input1[i], input2[i]);
 			}
@@ -391,6 +514,19 @@ namespace mage::engine {
 			typename ProtEngine::Wire* input2 = &this->wires[phys.three_args.input2];
 			typename ProtEngine::Wire* input3 = &this->wires[phys.three_args.input3];
 			BitWidth width = phys.three_args.width;
+
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(input1), width * sizeof(typename ProtEngine::Wire), false, true,
+			);
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(input2), width * sizeof(typename ProtEngine::Wire), false, true,
+			);
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(input3), width * sizeof(typename ProtEngine::Wire), false, true,
+			);
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(output), width * sizeof(typename ProtEngine::Wire), true, true,
+			);
 
 			typename ProtEngine::Wire selector;
 			this->protocol.op_copy(selector, *input3);
@@ -455,11 +591,21 @@ namespace mage::engine {
 				this->network_finish_send(phys.control.data);
 				return PackedPhysInstruction::size(OpCode::NetworkFinishSend);
 			case OpCode::Input:
+				OSPREY_TOUCH_RANGE(
+					reinterpret_cast<std::uintptr_t>(&this->wires[phys.no_args.output]),
+					sizeof(typename ProtEngine::Wire) * phys.no_args.width, true, true,
+					PackedPhysInstruction::size(OpCode::Input)
+				);
 				this->protocol.input(
 					&this->wires[phys.no_args.output], phys.no_args.width, (phys.header.flags & FlagEvaluatorInput) == 0
 				);
 				return PackedPhysInstruction::size(OpCode::Input);
 			case OpCode::Output:
+				OSPREY_TOUCH_RANGE(
+					reinterpret_cast<std::uintptr_t>(&this->wires[phys.no_args.output]),
+					sizeof(typename ProtEngine::Wire) * phys.no_args.width, false, true,
+					PackedPhysInstruction::size(OpCode::Output)
+				);
 				this->protocol.output(&this->wires[phys.no_args.output], phys.no_args.width);
 				return PackedPhysInstruction::size(OpCode::Output);
 			case OpCode::PublicConstant:

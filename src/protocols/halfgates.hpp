@@ -35,6 +35,7 @@
 #include "engine/cluster.hpp"
 #include "platform/network.hpp"
 #include "protocols/halfgates_scheme.hpp"
+#include "util/address.hpp"
 #include "util/binaryfile.hpp"
 #include "util/userpipe.hpp"
 
@@ -106,6 +107,7 @@ namespace mage::protocols::halfgates {
 		)
 			: input_reader(input_file), output_writer(output_file), sockets(oti.num_daemons + 1),
 			  conn_output_reader(this->conn_reader), input_daemon_threads(oti.num_daemons), evaluator_input_index(0) {
+			OSPREY_TOUCH_RANGE(0, 0, false, true, );
 			platform::network_connect(
 				evaluator_host, evaluator_port, this->sockets.data(), nullptr, this->sockets.size()
 			);
@@ -142,6 +144,7 @@ namespace mage::protocols::halfgates {
 		}
 
 		~HalfGatesGarblingEngine() {
+			OSPREY_TOUCH_RANGE(0, 0, false, true, );
 			this->write_pending_output_data();
 			this->conn_reader.relinquish_file_descriptor();
 			this->conn_writer.relinquish_file_descriptor();
@@ -263,6 +266,7 @@ namespace mage::protocols::halfgates {
 			: input_reader(input_file), sockets(oti.num_daemons + 1), conn_output_writer(this->conn_writer),
 			  input_daemon_threads(oti.num_daemons), evaluator_input_index(0),
 			  bits_left_in_output_batch(halfgates_output_batch_size) {
+			OSPREY_TOUCH_RANGE(0, 0, false, true, );
 			platform::network_accept(evaluator_port, this->sockets.data(), this->sockets.size());
 			this->conn_reader.set_file_descriptor(this->sockets[0], false);
 			this->conn_writer.set_file_descriptor(this->sockets[0], false);
@@ -281,6 +285,7 @@ namespace mage::protocols::halfgates {
 		}
 
 		~HalfGatesEvaluationEngine() {
+			OSPREY_TOUCH_RANGE(0, 0, false, true, );
 			this->conn_reader.relinquish_file_descriptor();
 			this->conn_writer.relinquish_file_descriptor();
 			for (int i = 0; i != this->input_daemon_threads.size(); i++) {

@@ -34,11 +34,10 @@
 
 #include "addr.hpp"
 #include "instruction.hpp"
+#include "lib/allocator.hpp"
 #include "opcode.hpp"
 #include "platform/filesystem.hpp"
 #include "util/stats.hpp"
-
-#include "lib/allocator.hpp"
 
 namespace mage::engine {
 	void Engine::init(
