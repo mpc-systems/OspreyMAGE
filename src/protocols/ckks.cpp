@@ -32,7 +32,7 @@ namespace mage::protocols::ckks {
 	void run_ckks(const EngineOptions& args) {
 		std::string file_base = args.problem_name + "_" + std::to_string(args.self_id);
 		std::string prog_file = file_base + ".memprog";
-		std::string output_file = file_base + ".output";
+		std::string output_file = file_base + "_garbler.output";
 		std::string input_file = file_base + "_garbler.input";
 
 		std::chrono::time_point<std::chrono::steady_clock> start;

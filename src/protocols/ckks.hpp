@@ -84,7 +84,6 @@ namespace mage::protocols::ckks {
 
 		void output(const std::uint8_t* buffer, std::int32_t level, bool normalized) {
 			seal::Ciphertext c;
-			std::cerr << "Deserializing level " << level << std::endl;
 			this->deserialize(c, buffer, level, normalized);
 			double value = from_ciphertext<double>(c);
 			this->output_writer.write(reinterpret_cast<const char*>(&value), sizeof(double));
