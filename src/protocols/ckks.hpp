@@ -34,19 +34,24 @@
 #include "util/stats.hpp"
 
 namespace mage::protocols::ckks {
-	seal::EncryptionParameters parms_from_file(const char* filename) {
-		seal::EncryptionParameters parms;
-		std::ifstream parms_file(filename, std::ios::binary);
-		parms.load(parms_file);
+	seal::EncryptionParameters create_parms() {
+		seal::EncryptionParameters parms(seal::scheme_type::ckks);
+		size_t poly_modulus_degree = 8192;
+		parms.set_poly_modulus_degree(poly_modulus_degree);
+		parms.set_coeff_modulus(seal::CoeffModulus::Create(poly_modulus_degree, {60, 40, 40, 60}));
 		return parms;
 	}
 
-	template <typename T>
-	T from_file(const seal::SEALContext& context, const char* filename) {
-		T t;
-		std::ifstream t_file(filename, std::ios::binary);
-		t.load(context, t_file);
-		return t;
+	seal::PublicKey create_public_key(seal::KeyGenerator& keygen) {
+		seal::PublicKey public_key;
+		keygen.create_public_key(public_key);
+		return public_key;
+	}
+
+	seal::RelinKeys create_relin_keys(seal::KeyGenerator& keygen) {
+		seal::RelinKeys relin_keys;
+		keygen.create_relin_keys(relin_keys);
+		return relin_keys;
 	}
 
 	class CKKSEngine {
@@ -54,11 +59,11 @@ namespace mage::protocols::ckks {
 		using Wire = std::uint8_t;
 
 		CKKSEngine(const char* input_file, const char* output_file)
-			: parms(parms_from_file("parms.ckks")), context(parms), evaluator(context), encoder(context),
+			: parms(create_parms()), context(parms), evaluator(context), encoder(context), keygen(context),
+			  secret_key(keygen.secret_key()), public_key(create_public_key(keygen)),
+			  relin_keys(create_relin_keys(keygen)), encryptor(context, public_key), decryptor(context, secret_key),
 			  input_reader(input_file, std::ios::binary), output_writer(output_file, std::ios::binary),
 			  serialize_stats("CKKS-SERIALIZE", true), deserialize_stats("CKKS-DESERIALIZE", true) {
-			std::ifstream relin_file("relinkeys.ckks");
-			this->relin_keys.load(this->context, relin_file);
 		}
 
 		void print_stats() {
@@ -71,15 +76,18 @@ namespace mage::protocols::ckks {
 				std::cerr << "TODO: handle plaintext" << std::endl;
 				std::abort();
 			}
-			seal::Ciphertext c;
-			c.load(this->context, this->input_reader);
+			double value;
+			this->input_reader.read(reinterpret_cast<char*>(&value), sizeof(double));
+			seal::Ciphertext c = to_ciphertext(level, value);
 			this->serialize(c, buffer, level, normalized);
 		}
 
 		void output(const std::uint8_t* buffer, std::int32_t level, bool normalized) {
 			seal::Ciphertext c;
+			std::cerr << "Deserializing level " << level << std::endl;
 			this->deserialize(c, buffer, level, normalized);
-			c.save(this->output_writer, seal::compr_mode_type::none);
+			double value = from_ciphertext<double>(c);
+			this->output_writer.write(reinterpret_cast<const char*>(&value), sizeof(double));
 		}
 
 		void op_add(
@@ -268,11 +276,46 @@ namespace mage::protocols::ckks {
 			this->deserialize_stats.event(std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count());
 		}
 
+		template <typename T>
+		seal::Ciphertext to_ciphertext(std::size_t level, const T& input) {
+			std::shared_ptr<const seal::SEALContext::ContextData> context_data = this->context.first_context_data();
+			while (context_data->chain_index() > level) {
+				context_data = context_data->next_context_data();
+			}
+			if (context_data->chain_index() != level) {
+				std::cout << "Could not find params for level " << level << std::endl;
+				std::abort();
+			}
+			seal::parms_id_type target_level_parms_id = context_data->parms_id();
+
+			seal::Plaintext plaintext;
+			this->encoder.encode(input, target_level_parms_id, ckks_scale, plaintext);
+
+			seal::Ciphertext ciphertext;
+			this->encryptor.encrypt(plaintext, ciphertext);
+			return ciphertext;
+		}
+
+		template <typename T>
+		T from_ciphertext(const seal::Ciphertext& input) {
+			seal::Plaintext plaintext;
+			this->decryptor.decrypt(input, plaintext);
+
+			std::vector<T> value;
+			encoder.decode(plaintext, value);
+			return value[0];
+		}
+
 		seal::EncryptionParameters parms;
 		seal::SEALContext context;
 		seal::Evaluator evaluator;
 		seal::CKKSEncoder encoder;
+		seal::KeyGenerator keygen;
+		seal::SecretKey secret_key;
+		seal::PublicKey public_key;
 		seal::RelinKeys relin_keys;
+		seal::Encryptor encryptor;
+		seal::Decryptor decryptor;
 
 		std::ifstream input_reader;
 		std::ofstream output_writer;
