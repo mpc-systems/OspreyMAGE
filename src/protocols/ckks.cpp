@@ -35,21 +35,14 @@ namespace mage::protocols::ckks {
 		std::string output_file = file_base + "_garbler.output";
 		std::string input_file = file_base + "_garbler.input";
 
-		std::chrono::time_point<std::chrono::steady_clock> start;
-		std::chrono::time_point<std::chrono::steady_clock> end;
-
 		util::Configuration& c = *args.config;
 		{
 			CKKSEngine p(input_file.c_str(), output_file.c_str());
 			engine::AddMultiplyEngine executor(
 				args.cluster, c["parties"][args.party_id]["workers"][args.self_id], p, prog_file.c_str()
 			);
-			start = std::chrono::steady_clock::now();
 			executor.execute_program();
-			end = std::chrono::steady_clock::now();
 		}
-		std::chrono::milliseconds ms = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
-		std::cout << ms.count() << " ms" << std::endl;
 	}
 
 	RegisterProtocol
