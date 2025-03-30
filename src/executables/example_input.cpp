@@ -196,7 +196,7 @@ int main(int argc, char** argv) {
 		std::iota(table1_keys.begin(), table1_keys.end(), 0);
 		std::vector<std::uint32_t> table2_keys(input_size);
 		std::iota(table2_keys.begin(), table2_keys.end(), 0);
-		if (option == "") {
+		if (option != "check") {
 			for (std::uint64_t i = 0; i != table1_keys.size(); i++) {
 				std::uint64_t blocked_party = get_blocked_worker(i, num_workers, table1_keys.size());
 				write_record(garbler_writers[blocked_party].get(), table1_keys[i]);
@@ -213,17 +213,17 @@ int main(int argc, char** argv) {
 					std::uint64_t blocked_party = get_blocked_worker(k, num_workers, join_size);
 					bool valid = (table1_keys[i] < table2_keys[j]);
 					if (valid) {
-						expected_writers[blocked_party]->write1(1);
+						expected_writers[blocked_party]->write32(1);
 						write_record(expected_writers[blocked_party].get(), table1_keys[i]);
 						write_record(expected_writers[blocked_party].get(), table2_keys[j]);
 					} else {
-						expected_writers[blocked_party]->write1(0);
+						expected_writers[blocked_party]->write32(0);
 						write_record(expected_writers[blocked_party].get(), 0);
 						write_record(expected_writers[blocked_party].get(), 0);
 					}
 				}
 			}
-		} else if (option == "check") {
+		} else {
 			std::size_t join_size = table1_keys.size() * table2_keys.size();
 			std::vector<std::pair<std::uint32_t, uint32_t>> expected;
 			for (std::uint64_t i = 0, k = 0; i != table1_keys.size(); i++) {
@@ -293,8 +293,6 @@ int main(int argc, char** argv) {
 			} else {
 				std::cout << "PASS" << std::endl;
 			}
-		} else {
-			std::cerr << "Unknown option " << option << std::endl;
 		}
 	} else if (problem_name == "matrix_multiply") {
 		/* Layout of A is row-major, blocked. */
@@ -358,15 +356,15 @@ int main(int argc, char** argv) {
 			for (std::uint64_t i = 0; i != input_size; i++) {
 				std::uint64_t w = get_blocked_worker(i, num_workers, input_size);
 				std::uint8_t elem = static_cast<std::uint8_t>(i);
-				evaluator_writers[w]->write8(elem);
-				expected_writers[w]->write16(elem);
+				evaluator_writers[w]->write32(elem);
+				expected_writers[w]->write32(elem);
 			}
 			for (std::uint64_t i = 0; i != input_size; i++) {
 				std::uint64_t w = get_blocked_worker(i, num_workers, input_size);
 				for (std::uint64_t j = 0; j != input_size; j++) {
 					std::uint8_t elem = (i == j) ? 1 : 0;
 					/* Identity matrix. */
-					garbler_writers[w]->write8(elem);
+					garbler_writers[w]->write32(elem);
 				}
 			}
 		} else if (option == "random") {
@@ -376,17 +374,17 @@ int main(int argc, char** argv) {
 			for (std::size_t i = 0; i != input_size; i++) {
 				std::uint64_t w = get_blocked_worker(i, num_workers, input_size);
 				vector[i] = distribution(generator);
-				evaluator_writers[w]->write8(vector[i]);
+				evaluator_writers[w]->write32(vector[i]);
 			}
 			for (std::size_t i = 0; i != input_size; i++) {
 				std::uint64_t w = get_blocked_worker(i, num_workers, input_size);
 				std::uint16_t expected_elem = 0;
 				for (std::size_t j = 0; j != input_size; j++) {
 					std::uint8_t matrix_elem = distribution(generator);
-					garbler_writers[w]->write8(matrix_elem);
+					garbler_writers[w]->write32(matrix_elem);
 					expected_elem += static_cast<std::uint16_t>(matrix_elem) * static_cast<std::uint16_t>(vector[j]);
 				}
-				expected_writers[w]->write16(expected_elem);
+				expected_writers[w]->write32(expected_elem);
 			}
 		} else {
 			std::cerr << "Unknown option " << option << std::endl;
@@ -463,75 +461,67 @@ int main(int argc, char** argv) {
 			std::cerr << "Unknown option " << option << std::endl;
 		}
 	} else if (problem_name == "real_cpir") {
-		if (option == "") {
-			std::size_t output_index = 3;
-			for (std::size_t i = 0; i != input_size; i++) {
-				std::uint64_t w = get_blocked_worker(i, num_workers, input_size);
-				garbler_writers[w]->write_float(i == output_index ? 1.0 : 0.0);
-			}
-			for (std::size_t i = 0; i != input_size; i++) {
-				expected_writers[0]->write_float(static_cast<float>(1 + (i * input_size) + output_index));
-			}
+		std::size_t output_index = 3;
+		for (std::size_t i = 0; i != input_size; i++) {
+			std::uint64_t w = get_blocked_worker(i, num_workers, input_size);
+			garbler_writers[w]->write_double(i == output_index ? 1.0 : 0.0);
+		}
+		for (std::size_t i = 0; i != input_size; i++) {
+			expected_writers[0]->write_double(static_cast<double>(1 + (i * input_size) + output_index));
 		}
 	} else if (problem_name == "real_sum") {
-		if (option == "") {
-			std::size_t sum = 0;
-			for (std::size_t i = 0; i != input_size; i++) {
-				std::uint64_t w = get_blocked_worker(i, num_workers, input_size);
-				garbler_writers[w]->write_float(static_cast<float>(i) / 100.0);
-				sum += i;
-			}
-			expected_writers[0]->write_float(static_cast<float>(sum) / 100.0);
+		std::size_t sum = 0;
+		for (std::size_t i = 0; i != input_size; i++) {
+			std::uint64_t w = get_blocked_worker(i, num_workers, input_size);
+			garbler_writers[w]->write_double(static_cast<double>(i) / 100.0);
+			sum += i;
 		}
+		expected_writers[0]->write_double(static_cast<double>(sum) / 100.0);
 	} else if (problem_name == "real_statistics") {
-		if (option == "") {
-			std::size_t sum = 0;
-			std::size_t sum_squares = 0;
-			for (std::size_t i = 0; i != input_size; i++) {
-				std::uint64_t w = get_blocked_worker(i, num_workers, input_size);
-				garbler_writers[w]->write_float(static_cast<float>(i) / 100.0);
-				sum += i;
-				sum_squares += i * i;
-			}
-			float mean = (static_cast<float>(sum) / 100.0) / input_size;
-			float variance = ((static_cast<float>(sum_squares) / 10000.0) / input_size) - mean * mean;
-			expected_writers[0]->write_float(mean);
-			expected_writers[0]->write_float(variance);
+		std::size_t sum = 0;
+		std::size_t sum_squares = 0;
+		for (std::size_t i = 0; i != input_size; i++) {
+			std::uint64_t w = get_blocked_worker(i, num_workers, input_size);
+			garbler_writers[w]->write_double(static_cast<double>(i) / 100.0);
+			sum += i;
+			sum_squares += i * i;
 		}
+		expected_writers[0]->write_double(sum);
+		expected_writers[0]->write_double(sum_squares);
 	} else if (problem_name == "real_matrix_vector_multiply") {
 		if (option == "") {
 			for (std::uint64_t i = 0; i != input_size; i++) {
 				std::uint64_t w = get_blocked_worker(i, num_workers, input_size);
-				float elem = i / 100.0;
-				garbler_writers[w]->write_float(elem);
-				expected_writers[w]->write_float(elem);
+				double elem = i / 100.0;
+				garbler_writers[w]->write_double(elem);
+				expected_writers[w]->write_double(elem);
 			}
 			for (std::uint64_t i = 0; i != input_size; i++) {
 				std::uint64_t w = get_blocked_worker(i, num_workers, input_size);
 				for (std::uint64_t j = 0; j != input_size; j++) {
-					float elem = (i == j) ? 1.0 : 0.0;
+					double elem = (i == j) ? 1.0 : 0.0;
 					/* Identity matrix. */
-					garbler_writers[w]->write_float(elem);
+					garbler_writers[w]->write_double(elem);
 				}
 			}
 		} else if (option == "random") {
 			std::default_random_engine generator;
 			std::uniform_int_distribution<std::uint8_t> distribution(0, UINT8_MAX);
-			std::vector<float> vector(input_size);
+			std::vector<double> vector(input_size);
 			for (std::size_t i = 0; i != input_size; i++) {
 				std::uint64_t w = get_blocked_worker(i, num_workers, input_size);
 				vector[i] = distribution(generator) / 100.0;
-				garbler_writers[w]->write_float(vector[i]);
+				garbler_writers[w]->write_double(vector[i]);
 			}
 			for (std::size_t i = 0; i != input_size; i++) {
 				std::uint64_t w = get_blocked_worker(i, num_workers, input_size);
-				float expected_elem = 0;
+				double expected_elem = 0;
 				for (std::size_t j = 0; j != input_size; j++) {
-					float matrix_elem = distribution(generator) / 100.0;
-					garbler_writers[w]->write_float(matrix_elem);
+					double matrix_elem = distribution(generator) / 100.0;
+					garbler_writers[w]->write_double(matrix_elem);
 					expected_elem += matrix_elem * vector[j];
 				}
-				expected_writers[w]->write_float(expected_elem);
+				expected_writers[w]->write_double(expected_elem);
 			}
 		} else {
 			std::cerr << "Unknown option " << option << std::endl;
@@ -549,44 +539,44 @@ int main(int argc, char** argv) {
 		if (option == "") {
 			for (std::uint64_t i = 0; i != input_size; i++) {
 				for (std::uint64_t j = 0; j != input_size; j++) {
-					float elem = (i == j) ? 1.0 : 0.0;
+					double elem = (i == j) ? 1.0 : 0.0;
 					/* Identity matrix, so we don't have to worry about row-major vs. column major --- both are
 					 * identical. */
 					garbler_writers[get_blocked_worker(i * input_size + j, num_workers, input_size * input_size)]
-						->write_float(elem);
+						->write_double(elem);
 
 					/* Write to row i, col j of expected matrix. */
 					std::uint32_t a_portion = i / portion_size_a;
 					std::uint32_t b_portion = j / portion_size_b;
-					expected_writers[a_portion * num_portions_b + b_portion]->write_float(elem);
+					expected_writers[a_portion * num_portions_b + b_portion]->write_double(elem);
 				}
 			}
 
 			for (std::uint64_t i = 0; i != input_size; i++) {
 				for (std::uint64_t j = 0; j != input_size; j++) {
-					float elem = (i == j) ? 1.0 : 0.0;
+					double elem = (i == j) ? 1.0 : 0.0;
 					/* Identity matrix, so we don't have to worry about row-major vs. column major --- both are
 					 * identical. */
 					garbler_writers[get_blocked_worker(i * input_size + j, num_workers, input_size * input_size)]
-						->write_float(elem);
+						->write_double(elem);
 				}
 			}
 		} else if (option == "random") {
 			std::default_random_engine generator;
 			std::uniform_int_distribution<std::uint8_t> distribution(0, UINT8_MAX);
-			std::vector<float> a(input_size * input_size);
+			std::vector<double> a(input_size * input_size);
 			for (std::size_t i = 0; i != a.size(); i++) {
 				a[i] = distribution(generator) / 100.0;
-				garbler_writers[get_blocked_worker(i, num_workers, a.size())]->write_float(a[i]);
+				garbler_writers[get_blocked_worker(i, num_workers, a.size())]->write_double(a[i]);
 			}
-			std::vector<float> b(input_size * input_size);
+			std::vector<double> b(input_size * input_size);
 			for (std::size_t i = 0; i != b.size(); i++) {
 				b[i] = distribution(generator) / 100.0;
-				garbler_writers[get_blocked_worker(i, num_workers, b.size())]->write_float(b[i]);
+				garbler_writers[get_blocked_worker(i, num_workers, b.size())]->write_double(b[i]);
 			}
 			for (std::size_t i = 0; i != input_size; i++) {
 				for (std::size_t j = 0; j != input_size; j++) {
-					float elem = 0.0;
+					double elem = 0.0;
 					for (std::size_t k = 0; k != input_size; k++) {
 						elem += a[i * input_size + k] * b[j * input_size + k];
 					}
@@ -594,12 +584,97 @@ int main(int argc, char** argv) {
 					/* Write to row i, col j of expected matrix. */
 					std::uint32_t a_portion = i / portion_size_a;
 					std::uint32_t b_portion = j / portion_size_b;
-					expected_writers[a_portion * num_portions_b + b_portion]->write_float(elem);
+					expected_writers[a_portion * num_portions_b + b_portion]->write_double(elem);
 				}
 			}
 		} else {
 			std::cerr << "Unknown option " << option << std::endl;
 		}
+	} else if (problem_name == "tpc_h_q4") {
+		for (std::uint64_t i = 0; i != input_size; i++) {
+			std::uint64_t blocked_party = get_blocked_worker(i, num_workers, input_size);
+			garbler_writers[blocked_party]->write32(i);
+			garbler_writers[blocked_party]->write32(1);
+		}
+
+		for (std::uint64_t i = 0; i != input_size; i++) {
+			std::uint64_t blocked_party = get_blocked_worker(i, num_workers, input_size);
+			evaluator_writers[blocked_party]->write32(i);
+		}
+	} else if (problem_name == "tpc_h_q8") {
+		for (std::uint64_t i = 0; i != input_size; i++) {
+			std::uint64_t blocked_party = get_blocked_worker(i, num_workers, input_size);
+			garbler_writers[blocked_party]->write32(i * 8);
+			garbler_writers[blocked_party]->write32(i * 8 + 1);
+			garbler_writers[blocked_party]->write32(i * 8 + 2);
+			garbler_writers[blocked_party]->write32(i * 8 + 3);
+			garbler_writers[blocked_party]->write32(i * 8 + 4);
+			garbler_writers[blocked_party]->write32(i * 8 + 5);
+			garbler_writers[blocked_party]->write32(i * 8 + 6);
+			garbler_writers[blocked_party]->write32(i * 8 + 7);
+		}
+		for (std::uint64_t i = 0; i != input_size; i++) {
+			std::uint64_t blocked_party = get_blocked_worker(i, num_workers, input_size);
+			evaluator_writers[blocked_party]->write32(i * 8 + input_size * 8);
+			evaluator_writers[blocked_party]->write32(i * 8 + input_size * 8 + 1);
+			evaluator_writers[blocked_party]->write32(i * 8 + input_size * 8 + 2);
+			evaluator_writers[blocked_party]->write32(i * 8 + input_size * 8 + 3);
+			evaluator_writers[blocked_party]->write32(i * 8 + input_size * 8 + 4);
+			evaluator_writers[blocked_party]->write32(i * 8 + input_size * 8 + 5);
+			evaluator_writers[blocked_party]->write32(i * 8 + input_size * 8 + 6);
+			evaluator_writers[blocked_party]->write32(i * 8 + input_size * 8 + 7);
+		}
+	} else if (problem_name == "mpspdz_matrix_multiply" || problem_name == "pmpspdz_matrix_multiply") {
+		std::uint8_t log_num_workers = mage::util::log_base_2(num_workers);
+		std::uint32_t num_portions_a = UINT32_C(1) << ((log_num_workers / 2) + (log_num_workers % 2));
+		std::uint32_t num_portions_b = UINT32_C(1) << (log_num_workers / 2);
+		std::uint32_t portion_size_a = input_size / num_portions_a;
+		std::uint32_t portion_size_b = input_size / num_portions_b;
+
+		for (std::uint64_t i = 0; i != input_size; i++) {
+			for (std::uint64_t j = 0; j != input_size; j++) {
+				std::uint32_t elem = (i == j) ? 1 : 0;
+				/* Identity matrix, so we don't have to worry about row-major vs. column major --- both are
+				 * identical. */
+				garbler_writers[get_blocked_worker(i * input_size + j, num_workers, input_size * input_size)]->write32(
+					elem
+				);
+
+				/* Write to row i, col j of expected matrix. */
+				std::uint32_t a_portion = i / portion_size_a;
+				std::uint32_t b_portion = j / portion_size_b;
+				expected_writers[a_portion * num_portions_b + b_portion]->write32(elem);
+			}
+		}
+
+		for (std::uint64_t i = 0; i != input_size; i++) {
+			for (std::uint64_t j = 0; j != input_size; j++) {
+				std::uint32_t elem = (i == j) ? 1 : 0;
+				/* Identity matrix, so we don't have to worry about row-major vs. column major --- both are
+				 * identical. */
+				garbler_writers[get_blocked_worker(i * input_size + j, num_workers, input_size * input_size)]->write32(
+					elem
+				);
+			}
+		}
+	} else if (problem_name == "pmpspdz_vector_multiply") {
+		for (std::uint64_t i = 0; i != input_size; i++) {
+			garbler_writers[get_blocked_worker(i, num_workers, input_size)]->write32(1);
+		}
+
+		for (std::uint64_t i = 0; i != input_size; i++) {
+			garbler_writers[get_blocked_worker(i, num_workers, input_size)]->write32(1);
+		}
+
+		expected_writers[0]->write32(input_size);
+	} else if (problem_name == "pmpspdz_sum") {
+		std::size_t sum = 0;
+		for (std::size_t i = 0; i != input_size; i++) {
+			std::uint64_t w = get_blocked_worker(i, num_workers, input_size);
+			garbler_writers[w]->write32(i);
+			sum += i;
+		}
+		expected_writers[0]->write32(sum);
 	} else {
 		std::cerr << "Unknown problem " << problem_name << std::endl;
 	}
