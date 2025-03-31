@@ -160,7 +160,7 @@ namespace mage::programs::real_matrix_multiply {
 	RegisterProgram
 		real_naive_matrix_multiply("real_naive_matrix_multiply", "Naive matrix multiply with real numbers (problem_size = number of elements in one side of matrix)", create_real_matrix_multiply_circuit<1, false>);
 	RegisterProgram
-		real_tiled_matrix_multiply("real_tiled_matrix_multiply", "Tiled matrix multiply with real numbers (problem_size = number of elements in one side of matrix)", create_real_matrix_multiply_circuit<1, true>);
+		real_tiled_matrix_multiply("real_tiled_matrix_multiply", "Tiled matrix multiply with real numbers (problem_size = number of elements in one side of matrix)", create_real_matrix_multiply_circuit<1, true, 16>);
 	RegisterProgram
 		real_tiled_16_matrix_multiply("real_tiled_16_matrix_multiply", "Tiled matrix multiply with real numbers (problem_size = number of elements in one side of matrix)", create_real_matrix_multiply_circuit<1, true, 16>);
 	RegisterProgram

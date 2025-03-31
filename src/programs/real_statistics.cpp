@@ -71,8 +71,6 @@ namespace mage::programs::real_statistics {
 		program_ptr->start_timer();
 
 		std::vector<LeveledBatch<2, true>>& locals = inputs.get_locals();
-		std::vector<LeveledBatch<2, false>> locals_squared_wo_norm;
-		locals_squared_wo_norm.resize(locals.size());
 
 		Stats local;
 		if (locals.size() == 0) {
@@ -83,11 +81,7 @@ namespace mage::programs::real_statistics {
 			local.sum = locals[0] + locals[0] - locals[0];
 			for (std::size_t i = 0; i != round_num; i++) {
 				for (std::size_t j = 0; j != locals.size(); j++) {
-					if (i == 0) {
-						temp = temp + locals[j].multiply_without_normalizing(locals[j]);
-						locals_squared_wo_norm[j] = locals[j].multiply_without_normalizing(locals[j]);
-					}
-					temp = temp + locals_squared_wo_norm[j];
+					temp = temp + locals[j].multiply_without_normalizing(locals[j]);
 					local.sum = local.sum + locals[j];
 				}
 			}
@@ -104,17 +98,17 @@ namespace mage::programs::real_statistics {
 		});
 
 		if (args.worker_index == 0) {
-			LeveledBatch<1, true> mean =
-				global_stats->sum * LeveledPlaintextBatch<2>(1 / static_cast<double>(input_array_length));
-			LeveledBatch<0, true> mean_squares =
-				global_stats->sum_squares * LeveledPlaintextBatch<1>(1 / static_cast<double>(input_array_length));
-			LeveledBatch<0, true> variance = mean_squares - (mean * mean);
+			// LeveledBatch<1, true> mean =
+			// 	global_stats->sum * LeveledPlaintextBatch<2>(1 / static_cast<double>(input_array_length));
+			// LeveledBatch<0, true> mean_squares =
+			// 	global_stats->sum_squares * LeveledPlaintextBatch<1>(1 / static_cast<double>(input_array_length));
+			// LeveledBatch<0, true> variance = mean_squares - (mean * mean);
 
 			program_ptr->stop_timer();
 			program_ptr->print_stats();
 
-			mean.mark_output();
-			variance.mark_output();
+			global_stats->sum.mark_output();
+			global_stats->sum_squares.mark_output();
 		} else {
 			program_ptr->stop_timer();
 			program_ptr->print_stats();
