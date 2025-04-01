@@ -40,7 +40,7 @@ namespace mage::programs::real_sum {
 		char enc_label[5] = "enc";
 		program_ptr->start_timer(*reinterpret_cast<std::uint32_t*>(enc_label));
 
-		ShardedArray<LeveledBatch<2, true>> inputs(
+		ShardedArray<LeveledBatch<0, true>> inputs(
 			input_array_length, args.worker_index, args.num_workers, Layout::Blocked
 		);
 		inputs.for_each([=](std::size_t i, auto& input) {
@@ -54,11 +54,11 @@ namespace mage::programs::real_sum {
 		program_ptr->print_stats();
 		program_ptr->start_timer(*reinterpret_cast<std::uint32_t*>(calc_label));
 
-		std::vector<LeveledBatch<2, true>>& locals = inputs.get_locals();
+		std::vector<LeveledBatch<0, true>>& locals = inputs.get_locals();
 
-		LeveledBatch<2, true> local_result;
+		LeveledBatch<0, true> local_result;
 		if (locals.size() == 0) {
-			local_result = LeveledBatch<2, true>(0);
+			local_result = LeveledBatch<0, true>(0);
 		} else {
 			local_result = locals[0] + locals[0] - locals[0];
 
@@ -71,9 +71,9 @@ namespace mage::programs::real_sum {
 			local_result = local_result - locals[0];
 		}
 
-		std::optional<LeveledBatch<2, true>> global_result = utils.reduce_aggregates<LeveledBatch<2, true>>(
+		std::optional<LeveledBatch<0, true>> global_result = utils.reduce_aggregates<LeveledBatch<0, true>>(
 			0, local_result,
-			[](LeveledBatch<2, true>& a, LeveledBatch<2, true>& b) -> LeveledBatch<2, true> {
+			[](LeveledBatch<0, true>& a, LeveledBatch<0, true>& b) -> LeveledBatch<0, true> {
 				return a + b;
 			}
 		);

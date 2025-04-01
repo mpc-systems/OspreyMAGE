@@ -95,5 +95,5 @@ namespace mage::programs::real_matrix_vector_multiply {
 	}
 
 	RegisterProgram
-		real_matrix_vector_multiply("real_matrix_vector_multiply", "Matrix-Vector Multiply with real numbers (problem_size = number of elements in one side of matrix)", create_real_matrix_vector_multiply_circuit<1>);
+		real_matrix_vector_multiply("real_matrix_vector_multiply", "Matrix-Vector Multiply with real numbers (problem_size = number of elements in one side of matrix)", create_real_matrix_vector_multiply_circuit<0>);
 }
