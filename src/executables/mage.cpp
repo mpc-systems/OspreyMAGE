@@ -100,8 +100,8 @@ int main(int argc, char** argv) {
 	protocol(args);
 
 	std::chrono::time_point<std::chrono::steady_clock> end = std::chrono::steady_clock::now();
-	std::cout << "Total time: "
-			  << std::chrono::duration_cast<std::chrono::milliseconds>(end - start).count() << " ms" << std::endl;
+	std::cout << "Total time: " << std::chrono::duration_cast<std::chrono::milliseconds>(end - start).count() << " ms"
+			  << std::endl;
 
 	return EXIT_SUCCESS;
 }

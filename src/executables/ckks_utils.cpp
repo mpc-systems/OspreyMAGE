@@ -359,7 +359,9 @@ int main(int argc, char** argv) {
 
 	std::vector<seal::Ciphertext> output_data_encrypt;
 	if (problem_name == "real_sum") {
-		real_sum(std::get<0>(keypair), std::get<3>(keypair), problem_size, round_num, input_data_encrypt, output_data_encrypt);
+		real_sum(
+			std::get<0>(keypair), std::get<3>(keypair), problem_size, round_num, input_data_encrypt, output_data_encrypt
+		);
 	} else if (problem_name == "real_statistics") {
 		real_statistics(
 			std::get<0>(keypair), std::get<3>(keypair), problem_size, round_num, input_data_encrypt, output_data_encrypt
