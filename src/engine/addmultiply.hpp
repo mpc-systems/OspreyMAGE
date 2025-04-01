@@ -123,10 +123,10 @@ namespace mage::engine {
 				this->protocol.print_stats();
 				return PackedPhysInstruction::size(OpCode::PrintStats);
 			case OpCode::StartTimer:
-				this->start_timer();
+				this->start_timer(phys.control.data);
 				return PackedPhysInstruction::size(OpCode::StartTimer);
 			case OpCode::StopTimer:
-				this->stop_timer();
+				this->stop_timer(phys.control.data);
 				return PackedPhysInstruction::size(OpCode::StartTimer);
 			case OpCode::IssueSwapIn:
 				this->issue_swap_in(phys.swap.storage, phys.swap.memory);

@@ -49,6 +49,9 @@ namespace mage::programs::real_matrix_vector_multiply {
 		std::uint64_t matrix_dimension = vector_size;
 		std::uint64_t matrix_size = matrix_dimension * matrix_dimension;
 
+		char enc_label[5] = "enc";
+		program_ptr->start_timer(*reinterpret_cast<std::uint32_t*>(enc_label));
+
 		/* Blocked vector provided by the evaluator. */
 		ShardedArray<LeveledBatch<level + 1, true>> vector_x(
 			vector_size, args.worker_index, args.num_workers, Layout::Blocked
@@ -63,8 +66,12 @@ namespace mage::programs::real_matrix_vector_multiply {
 			elem.mark_input();
 		}
 
+		program_ptr->stop_timer(*reinterpret_cast<std::uint32_t*>(enc_label));
+
+		char calc_label[5] = "calc";
+
 		program_ptr->print_stats();
-		program_ptr->start_timer();
+		program_ptr->start_timer(*reinterpret_cast<std::uint32_t*>(calc_label));
 
 		/* Reconstruct the entire vector x for each worker. */
 		std::vector<LeveledBatch<level + 1, true>> my_vector_x = vector_x.materialize_global_array(true);
@@ -74,12 +81,17 @@ namespace mage::programs::real_matrix_vector_multiply {
 			my_matrix_a.data(), my_matrix_a.size() / my_vector_x.size(), my_vector_x.data(), my_vector_x.size()
 		);
 
-		program_ptr->stop_timer();
+		program_ptr->stop_timer(*reinterpret_cast<std::uint32_t*>(calc_label));
 		program_ptr->print_stats();
+
+		char dec_label[5] = "dec";
+		program_ptr->start_timer(*reinterpret_cast<std::uint32_t*>(dec_label));
 
 		for (std::size_t i = 0; i != result.size(); i++) {
 			result[i].mark_output();
 		}
+
+		program_ptr->stop_timer(*reinterpret_cast<std::uint32_t*>(dec_label));
 	}
 
 	RegisterProgram

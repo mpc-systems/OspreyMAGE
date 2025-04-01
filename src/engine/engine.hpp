@@ -214,7 +214,11 @@ namespace mage::engine {
 		 * @brief Obtains a timestamp for the current time and sets it as the
 		 * current timer.
 		 */
-		void start_timer() {
+		void start_timer(std::uint32_t data = 0) {
+			char label[5];
+			std::copy_n(reinterpret_cast<char*>(&data), 4, label);
+			label[4] = '\0';
+			std::cout << "Timer " << label << " started" << std::endl;
 			this->current_timer_value = std::chrono::steady_clock::now();
 		}
 
@@ -223,9 +227,12 @@ namespace mage::engine {
 		 * elapased between the previous call to Engine::start_timer() and the
 		 * current time.
 		 */
-		void stop_timer() {
+		void stop_timer(std::uint32_t data = 0) {
 			auto end = std::chrono::steady_clock::now();
-			std::cout << "Timer: "
+			char label[5];
+			std::copy_n(reinterpret_cast<char*>(&data), 4, label);
+			label[4] = '\0';
+			std::cout << "Timer " << label << " elapsed "
 					  << std::chrono::duration_cast<std::chrono::nanoseconds>(end - this->current_timer_value).count()
 					  << " ns" << std::endl;
 		}

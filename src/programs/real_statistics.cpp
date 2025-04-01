@@ -60,6 +60,9 @@ namespace mage::programs::real_statistics {
 		utils.self_id = args.worker_index;
 		utils.num_proc = args.num_workers;
 
+		char enc_label[5] = "enc";
+		program_ptr->start_timer(*reinterpret_cast<std::uint32_t*>(enc_label));
+
 		ShardedArray<LeveledBatch<2, true>> inputs(
 			input_array_length, args.worker_index, args.num_workers, Layout::Blocked
 		);
@@ -67,8 +70,12 @@ namespace mage::programs::real_statistics {
 			input.mark_input();
 		});
 
+		program_ptr->stop_timer(*reinterpret_cast<std::uint32_t*>(enc_label));
+
+		char calc_label[5] = "calc";
+
 		program_ptr->print_stats();
-		program_ptr->start_timer();
+		program_ptr->start_timer(*reinterpret_cast<std::uint32_t*>(calc_label));
 
 		std::vector<LeveledBatch<2, true>>& locals = inputs.get_locals();
 
@@ -103,15 +110,17 @@ namespace mage::programs::real_statistics {
 			// LeveledBatch<0, true> mean_squares =
 			// 	global_stats->sum_squares * LeveledPlaintextBatch<1>(1 / static_cast<double>(input_array_length));
 			// LeveledBatch<0, true> variance = mean_squares - (mean * mean);
+		}
 
-			program_ptr->stop_timer();
-			program_ptr->print_stats();
+		program_ptr->stop_timer(*reinterpret_cast<std::uint32_t*>(calc_label));
+		program_ptr->print_stats();
 
+		if (args.worker_index == 0) {
+			char dec_label[5] = "dec";
+			program_ptr->start_timer(*reinterpret_cast<std::uint32_t*>(dec_label));
 			global_stats->sum.mark_output();
 			global_stats->sum_squares.mark_output();
-		} else {
-			program_ptr->stop_timer();
-			program_ptr->print_stats();
+			program_ptr->stop_timer(*reinterpret_cast<std::uint32_t*>(dec_label));
 		}
 	}
 

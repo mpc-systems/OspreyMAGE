@@ -104,6 +104,9 @@ namespace mage::programs::real_matrix_multiply {
 		int matrix_dimension = args.problem_size;
 		int matrix_size = matrix_dimension * matrix_dimension;
 
+		char enc_label[5] = "enc";
+		program_ptr->start_timer(*reinterpret_cast<std::uint32_t*>(enc_label));
+
 		/* Blocked row-major matrix provided by the garbler. */
 		ShardedArray<LeveledBatch<level + 1, true>> matrix_a(
 			matrix_size, args.worker_index, args.num_workers, Layout::Blocked
@@ -120,8 +123,12 @@ namespace mage::programs::real_matrix_multiply {
 			elem.mark_input();
 		});
 
+		program_ptr->stop_timer(*reinterpret_cast<std::uint32_t*>(enc_label));
+
+		char calc_label[5] = "calc";
+
 		program_ptr->print_stats();
-		program_ptr->start_timer();
+		program_ptr->start_timer(*reinterpret_cast<std::uint32_t*>(calc_label));
 
 		ClusterUtils utils;
 		utils.self_id = args.worker_index;
@@ -149,12 +156,17 @@ namespace mage::programs::real_matrix_multiply {
 			);
 		}
 
-		program_ptr->stop_timer();
+		program_ptr->stop_timer(*reinterpret_cast<std::uint32_t*>(calc_label));
 		program_ptr->print_stats();
+
+		char dec_label[5] = "dec";
+		program_ptr->start_timer(*reinterpret_cast<std::uint32_t*>(dec_label));
 
 		for (std::size_t i = 0; i != result.size(); i++) {
 			result[i].mark_output();
 		}
+
+		program_ptr->stop_timer(*reinterpret_cast<std::uint32_t*>(dec_label));
 	}
 
 	RegisterProgram

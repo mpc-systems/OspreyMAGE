@@ -175,11 +175,11 @@ namespace mage::memprog {
 		 * @brief Inserts a "start timer" instruction into the virtual
 		 * bytecode.
 		 */
-		void start_timer() {
+		void start_timer(std::uint32_t data = 0) {
 			Instruction instr;
 			instr.header.operation = OpCode::StartTimer;
 			instr.header.flags = 0;
-			instr.control.data = 0;
+			instr.control.data = data;
 			this->append_instruction(instr);
 		}
 
@@ -187,11 +187,11 @@ namespace mage::memprog {
 		 * @brief Inserts an instruction into the virtual bytecode to print out
 		 * the time elapsed since the last "start timer" instruction.
 		 */
-		void stop_timer() {
+		void stop_timer(std::uint32_t data = 0) {
 			Instruction instr;
 			instr.header.operation = OpCode::StopTimer;
 			instr.header.flags = 0;
-			instr.control.data = 0;
+			instr.control.data = data;
 			this->append_instruction(instr);
 		}
 
