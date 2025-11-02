@@ -12,7 +12,7 @@ endif
 
 # Uncomment for tfhe support
 CXXFLAGS += -I$(PROJECT_DIR)/install/tfhe/include -DTFHE -I$(PROJECT_DIR)/osprey
-LDFLAGS += -L$(PROJECT_DIR)/install/tfhe/lib -ltfhe-spqlios-fma -L$(PROJECT_DIR)/osprey/bin -l:libosprey.so
+LDFLAGS += -L$(PROJECT_DIR)/install/tfhe/lib -ltfhe-spqlios-fma -L$(PROJECT_DIR)/linux/tools/lib/bpf -l:libbpf.so -L$(PROJECT_DIR)/osprey/bin -l:libosprey.so
 
 # Uncomment for ckks support
 CXXFLAGS += -DCKKS -I$(PROJECT_DIR)/install/oblivious-SEAL/include/SEAL-4.1 -I$(PROJECT_DIR)/osprey -I$(PROJECT_DIR)/install/yaml-cpp/include
