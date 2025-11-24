@@ -357,6 +357,10 @@ namespace mage::engine {
 				typename ProtEngine::Wire carry;
 				this->protocol.zero(carry);
 				for (BitWidth j = 0; j != operand_width; j++) {
+					if (i + j >= operand_width) {
+						// Skip computing bits beyond the original operand width
+						break;
+					}
 					this->protocol.op_xor(temp1, output[i + j], carry);
 					this->protocol.op_xor(temp2, partial_product[j], carry);
 					this->protocol.op_xor(output[i + j], temp1, partial_product[j]);
