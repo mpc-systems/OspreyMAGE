@@ -321,7 +321,7 @@ namespace mage::engine {
 			typename ProtEngine::Wire* input1 = &this->wires[phys.two_args.input1];
 			typename ProtEngine::Wire* input2 = &this->wires[phys.two_args.input2];
 			BitWidth operand_width = phys.two_args.width;
-			BitWidth product_width = operand_width << 1;
+			BitWidth product_width = operand_width;
 
 			OSPREY_TOUCH_RANGE(
 				reinterpret_cast<std::uintptr_t>(input1), operand_width * sizeof(typename ProtEngine::Wire), false,
@@ -342,7 +342,6 @@ namespace mage::engine {
 			for (BitWidth j = 0; j != operand_width; j++) {
 				this->protocol.op_and(output[j], input1[j], input2[0]);
 			}
-			this->protocol.zero(output[operand_width]);
 
 			for (BitWidth i = 1; i != operand_width; i++) {
 				typename ProtEngine::Wire partial_product[operand_width];
