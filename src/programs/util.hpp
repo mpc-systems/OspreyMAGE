@@ -56,6 +56,16 @@ namespace mage::programs {
 		return total;
 	}
 
+	template <BitWidth width = 8>
+	Integer<width> dot_product_wo_bit_ext(Integer<width>* vector_a, Integer<width>* vector_b, std::size_t length) {
+		assert(length != 0);
+		Integer<width> total = vector_a[0].mul_wo_bit_ext(vector_b[0]);
+		for (std::size_t i = 1; i != length; i++) {
+			total = total + (vector_a[i].mul_wo_bit_ext(vector_b[i]));
+		}
+		return total;
+	}
+
 	template <std::int32_t level>
 	LeveledBatch<level + 1, false> real_dot_product_not_normalized(
 		LeveledBatch<level + 1, true>* vector_a, LeveledBatch<level + 1, true>* vector_b, std::size_t length

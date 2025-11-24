@@ -546,6 +546,11 @@ namespace mage::dsl {
 			return Integer<2 * bits, false, Placer, p>(OpCode::IntMultiply, *this, other);
 		}
 
+		template <bool other_sliced>
+		Integer<bits, false, Placer, p> mul_wo_bit_ext(const Integer<bits, other_sliced, Placer, p>& other) const {
+			return Integer<bits, false, Placer, p>(OpCode::IntMultiply, *this, other);
+		}
+
 		/**
 		 * @brief Outputs a bit that is 1 if this Integer is less than the
 		 * specified Integer, and 0 otherwise.

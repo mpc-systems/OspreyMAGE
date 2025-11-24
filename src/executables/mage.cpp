@@ -97,7 +97,9 @@ int main(int argc, char** argv) {
 	args.problem_name = argv[5];
 
 	const RegisteredProtocol& protocol = *prot_ptr;
+	std::cout << "Running protocol" << std::endl;
 	protocol(args);
+	std::cout << "Finished protocol" << std::endl;
 
 	std::chrono::time_point<std::chrono::steady_clock> end = std::chrono::steady_clock::now();
 	std::cout << "Total time: " << std::chrono::duration_cast<std::chrono::milliseconds>(end - start).count() << " ms"

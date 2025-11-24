@@ -30,12 +30,12 @@ using namespace mage::dsl;
 
 namespace mage::programs::matrix_vector_multiply {
 	template <BitWidth width = 8>
-	std::vector<Integer<2 * width>> local_matrix_vector_multiply(
+	std::vector<Integer<width>> local_matrix_vector_multiply(
 		Integer<width>* matrix_a, std::size_t num_rows_a, Integer<width>* vector_x, std::size_t num_cols_a_len_x
 	) {
-		std::vector<Integer<2 * width>> result(num_rows_a);
+		std::vector<Integer<width>> result(num_rows_a);
 		for (std::size_t row_a = 0; row_a != num_rows_a; row_a++) {
-			result[row_a] = dot_product(&matrix_a[row_a * num_cols_a_len_x], vector_x, num_cols_a_len_x);
+			result[row_a] = dot_product_wo_bit_ext(&matrix_a[row_a * num_cols_a_len_x], vector_x, num_cols_a_len_x);
 		}
 		return result;
 	}
@@ -65,7 +65,7 @@ namespace mage::programs::matrix_vector_multiply {
 		std::vector<Integer<width>> my_vector_x = vector_x.materialize_global_array(true);
 
 		/* Multiply my portion of the matrix by the entire vector. */
-		std::vector<Integer<2 * width>> result = local_matrix_vector_multiply(
+		std::vector<Integer<width>> result = local_matrix_vector_multiply(
 			my_matrix_a.data(), my_matrix_a.size() / my_vector_x.size(), my_vector_x.data(), my_vector_x.size()
 		);
 
@@ -78,5 +78,5 @@ namespace mage::programs::matrix_vector_multiply {
 	}
 
 	RegisterProgram
-		matrix_vector_multiply("matrix_vector_multiply", "Matrix-Vector Multiply (problem_size = number of elements in one side of matrix)", create_matrix_vector_multiply_circuit<>);
+		matrix_vector_multiply("matrix_vector_multiply", "Matrix-Vector Multiply (problem_size = number of elements in one side of matrix)", create_matrix_vector_multiply_circuit<32>);
 }
