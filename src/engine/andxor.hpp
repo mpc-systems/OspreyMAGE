@@ -316,6 +316,55 @@ namespace mage::engine {
 			}
 		}
 
+		void execute_int_multiply_wo_bit_ext(const PackedPhysInstruction& phys) {
+			typename ProtEngine::Wire* output = &this->wires[phys.two_args.output];
+			typename ProtEngine::Wire* input1 = &this->wires[phys.two_args.input1];
+			typename ProtEngine::Wire* input2 = &this->wires[phys.two_args.input2];
+			BitWidth operand_width = phys.two_args.width;
+			BitWidth product_width = operand_width << 1;
+
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(input1), operand_width * sizeof(typename ProtEngine::Wire), false,
+				true,
+			);
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(input2), operand_width * sizeof(typename ProtEngine::Wire), false,
+				true,
+			);
+			OSPREY_TOUCH_RANGE(
+				reinterpret_cast<std::uintptr_t>(output), operand_width * sizeof(typename ProtEngine::Wire), true, true,
+			);
+
+			if (operand_width == 0) {
+				return;
+			}
+
+			for (BitWidth j = 0; j != operand_width; j++) {
+				this->protocol.op_and(output[j], input1[j], input2[0]);
+			}
+			this->protocol.zero(output[operand_width]);
+
+			for (BitWidth i = 1; i != operand_width; i++) {
+				typename ProtEngine::Wire partial_product[operand_width];
+				for (BitWidth j = 0; j != operand_width; j++) {
+					this->protocol.op_and(partial_product[j], input1[j], input2[i]);
+				}
+
+				/* Add partial_product to output starting at bit i. */
+				typename ProtEngine::Wire temp1;
+				typename ProtEngine::Wire temp2;
+				typename ProtEngine::Wire temp3;
+				typename ProtEngine::Wire carry;
+				this->protocol.zero(carry);
+				for (BitWidth j = 0; j != operand_width; j++) {
+					this->protocol.op_xor(temp1, output[i + j], carry);
+					this->protocol.op_xor(temp2, partial_product[j], carry);
+					this->protocol.op_xor(output[i + j], temp1, partial_product[j]);
+					this->protocol.op_and(temp3, temp1, temp2);
+				}
+			}
+		}
+
 		/* Based on https://github.com/samee/obliv-c/blob/obliv-c/src/ext/oblivc/obliv_bits.c */
 		void execute_int_less(const PackedPhysInstruction& phys) {
 			typename ProtEngine::Wire* output = &this->wires[phys.two_args.output];
@@ -632,6 +681,9 @@ namespace mage::engine {
 			case OpCode::IntMultiply:
 				this->execute_int_multiply(phys);
 				return PackedPhysInstruction::size(OpCode::IntMultiply);
+			case OpCode::IntMultiplyWoBitExt:
+				this->execute_int_multiply_wo_bit_ext(phys);
+				return PackedPhysInstruction::size(OpCode::IntMultiplyWoBitExt);
 			case OpCode::IntLess:
 				this->execute_int_less(phys);
 				return PackedPhysInstruction::size(OpCode::IntLess);

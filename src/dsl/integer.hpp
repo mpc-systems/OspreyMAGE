@@ -548,7 +548,7 @@ namespace mage::dsl {
 
 		template <bool other_sliced>
 		Integer<bits, false, Placer, p> mul_wo_bit_ext(const Integer<bits, other_sliced, Placer, p>& other) const {
-			return Integer<bits, false, Placer, p>(OpCode::IntMultiply, *this, other);
+			return Integer<bits, false, Placer, p>(OpCode::IntMultiplyWoBitExt, *this, other);
 		}
 
 		/**

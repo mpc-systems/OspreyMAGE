@@ -63,6 +63,7 @@ namespace mage {
 		IntSub, // 2 arguments
 		IntDecrement, // 1 argument
 		IntMultiply, // 2 arguments
+		IntMultiplyWoBitExt, // 2 arguments
 		IntLess, // 2 arguments
 		Equal, // 2 arguments
 		IsZero, // 1 argument
@@ -135,6 +136,8 @@ namespace mage {
 			return "IntDecrement";
 		case OpCode::IntMultiply:
 			return "IntMultiply";
+		case OpCode::IntMultiplyWoBitExt:
+			return "IntMultiplyWoBitExt";
 		case OpCode::IntLess:
 			return "IntLess";
 		case OpCode::Equal:
@@ -353,6 +356,7 @@ namespace mage {
 			case OpCode::IntAddWithCarry:
 			case OpCode::IntSub:
 			case OpCode::IntMultiply:
+			case OpCode::IntMultiplyWoBitExt:
 			case OpCode::BitAND:
 			case OpCode::BitOR:
 			case OpCode::BitXOR:
