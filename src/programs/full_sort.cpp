@@ -29,7 +29,7 @@
 using namespace mage::dsl;
 
 namespace mage::programs::merge_sorted {
-	template <BitWidth key_width = 32, BitWidth record_width = 128>
+	template <BitWidth key_width = 32, BitWidth record_width = 512>
 	void create_full_sort_circuit(const ProgramOptions& args) {
 		int input_array_length = args.problem_size * 2;
 
