@@ -53,8 +53,8 @@ namespace mage::programs::loop_join {
 			table1.size() * table2.size()
 		);
 
-		Integer<t1_record_width> zero1(0);
-		Integer<t2_record_width> zero2(0);
+		Integer<t1_key_width> zero1(0);
+		Integer<t2_key_width> zero2(0);
 
 		for (std::size_t i = 0; i != table1.size(); i++) {
 			for (std::size_t j = 0; j != table2.size(); j++) {
@@ -62,8 +62,20 @@ namespace mage::programs::loop_join {
 				std::size_t result_index = (i * table2.size()) + j;
 				auto& result = joined[result_index];
 				result.valid = predicate(table1[i].get_key(), table2[j].get_key());
-				result.t1_record.data = Integer<t1_record_width>::select(result.valid, table1[i].data, zero1);
-				result.t2_record.data = Integer<t2_record_width>::select(result.valid, table2[j].data, zero2);
+				for (BitWidth b = 0; b != t1_record_width; b += t1_key_width) {
+					result.t1_record.data.template slice<t1_key_width>(b).mutate(
+						Integer<t1_key_width>::select(
+							result.valid, table1[i].data.template slice<t1_key_width>(b), zero1
+						)
+					);
+				}
+				for (BitWidth b = 0; b != t2_record_width; b += t2_key_width) {
+					result.t2_record.data.template slice<t2_key_width>(b).mutate(
+						Integer<t2_key_width>::select(
+							result.valid, table2[j].data.template slice<t2_key_width>(b), zero2
+						)
+					);
+				}
 			}
 		}
 
