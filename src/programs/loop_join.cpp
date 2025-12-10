@@ -39,6 +39,11 @@ namespace mage::programs::loop_join {
 		Bit valid;
 		Record<t1_key_width, t1_record_width> t1_record;
 		Record<t2_key_width, t2_record_width> t2_record;
+
+		JoinedRecords()
+			: valid(false),
+			  t1_record(0),
+			  t2_record(0) {}
 	};
 
 	template <

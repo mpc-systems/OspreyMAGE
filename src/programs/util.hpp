@@ -90,6 +90,11 @@ namespace mage::programs {
 	struct Record {
 		Integer<record_width> data;
 
+		Record() = default;
+
+		Record(std::uint64_t init_value)
+			: data(init_value) {}
+
 		IntSlice<key_width> get_key() {
 			return this->data.template slice<key_width>(0);
 		}
