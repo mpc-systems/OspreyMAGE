@@ -232,5 +232,5 @@ namespace mage::programs::loop_join {
 	}
 
 	RegisterProgram
-		loop_join("loop_join", "Join two tables on non-equality condition (problem_size = number of records per party)", create_loop_join_circuit<>);
+		loop_join("loop_join", "Join two tables on non-equality condition (problem_size = number of records per party)", create_loop_join_circuit<32, 160>);
 }
