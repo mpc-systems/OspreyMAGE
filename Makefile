@@ -11,8 +11,8 @@ BINDIR = $(PROJECT_DIR)/mage/bin
 endif
 
 # Uncomment for ckks support
-CXXFLAGS += -DCKKS -I$(PROJECT_DIR)/install/oblivious-SEAL/include/SEAL-4.1 -I$(PROJECT_DIR)/osprey -I$(PROJECT_DIR)/install/yaml-cpp/include
-LDFLAGS += -L$(PROJECT_DIR)/install/oblivious-SEAL/lib -l:libseal.so.4.1.1 -L$(PROJECT_DIR)/linux/tools/lib/bpf -l:libbpf.so -L$(PROJECT_DIR)/osprey/bin -l:libosprey.so -L$(PROJECT_DIR)/install/yaml-cpp/lib -lyaml-cpp -lboost_random -luring
+CXXFLAGS += -DCKKS -I$(PROJECT_DIR)/install/oblivious-SEAL/include/SEAL-4.1 -I$(PROJECT_DIR)/osprey
+LDFLAGS += -L$(PROJECT_DIR)/install/oblivious-SEAL/lib -l:libseal.so.4.1.1 -L$(PROJECT_DIR)/linux/tools/lib/bpf -l:libbpf.so -L$(PROJECT_DIR)/osprey/bin -l:libosprey.so -lyaml-cpp -lboost_random -luring
 
 MAGE_DIRS = src src/dsl src/platform src/crypto src/crypto/ot src/memprog src/engine src/programs src/protocols src/util
 MAGE_CPP_SOURCES = $(foreach dir,$(MAGE_DIRS),$(wildcard $(dir)/*.cpp))
